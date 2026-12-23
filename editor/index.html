@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<title>Phone Python editor</title>
+<meta name="claude:search" content="A small Python code editor and runner made for phones, with labels in Malayalam. Type code with big symbol keys, word suggestions and automatic indentation, then tap Run to see the output or an error explained in simple Malayalam. Looks like a ruled school notebook under a blue key tray with a yellow output area. Also known as a mobile Python playground, online IDE or compiler.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#fff,#15202b);--rule:light-dark(#dbe7f3,#213142);--ink:light-dark(#1b2836,#e8eef4);--soft:light-dark(#566879,#9db0c2);
+--tray:light-dark(#2b5f8a,#183a57);--key:light-dark(#fff,#2c587f);--keyink:light-dark(#17324a,#fff);--run:#ffd43b;--out:light-dark(#ffe371,#383012);--outink:light-dark(#2a2300,#fff0b3);--bad:light-dark(#a3180c,#ffb3a6);--margin:light-dark(#e2574c,#b5483f);
+--ui:"Noto Sans Malayalam",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,"Roboto Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--tray);color:var(--ink);font:500 16px/1.45 var(--ui);overflow:hidden;display:grid;grid-template:auto auto auto minmax(104px,1fr) auto fit-content(36%)/minmax(0,1fr);-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation}
+button{cursor:pointer;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:3px solid #ffd43b;outline-offset:1px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#bar{display:flex;align-items:center;gap:6px;padding:6px 10px;color:#fff}
+#bar h1{font:700 20px/1 var(--ui);margin:0 auto 0 2px;white-space:nowrap}
+#bar button{height:44px;border-radius:10px;padding:0 12px;background:rgb(255 255 255/.14);color:#fff;font-weight:700}
+#bar .ic{width:44px;padding:0;display:grid;place-items:center}
+#bar .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#bar button:disabled{opacity:.4}
+#bar #run{background:var(--run);color:#2a2300;min-width:78px;font-size:17px}
+#run.stop{background:#fff!important;color:#a3180c!important}
+</style>
+<header id="bar">
+  <h1>Python</h1>
+  <button class="ic" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="ic" id="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button id="copy">Copy</button>
+  <button id="run">Run</button>
+</header>
+
+<style>
+#keys{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:0 6px 6px}
+#keys button{height:38px;padding:0;border-radius:7px;background:var(--key);color:var(--keyink);font:700 16px/1 var(--mono);font-variant-ligatures:none;box-shadow:0 2px 0 rgb(0 0 0/.25);white-space:nowrap}
+#keys button:active{background:var(--run);color:#2a2300;transform:translateY(1px)}
+#keys .y{background:var(--run);color:#2a2300}
+#keys svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+</style>
+<div id="keys" role="toolbar" aria-label="ചിഹ്നങ്ങൾ"></div>
+
+<style>
+#sug{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:0 6px 6px;scrollbar-width:none;min-height:42px}
+#sug::-webkit-scrollbar{display:none}
+#sug button{flex:none;height:36px;padding:0 12px;border-radius:18px;background:rgb(255 255 255/.16);color:#fff;font:500 15px/1 var(--mono);font-variant-ligatures:none}
+#sug button b{color:var(--run);font-weight:700}
+#sug span{color:#fff;opacity:.8;font-size:14px;padding-left:6px;white-space:nowrap}
+</style>
+<div id="sug" aria-label="നിർദ്ദേശങ്ങൾ"></div>
+
+<style>
+#ed{display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--paper);overflow:hidden;font:400 16px/26px var(--mono);font-variant-ligatures:none}
+#gut{overflow:hidden;padding:0 7px 0 9px;min-width:38px;text-align:right;color:var(--soft);font-size:14px;border-right:2px solid var(--margin);-webkit-user-select:none;user-select:none}
+#gut div{white-space:pre;will-change:transform}
+#wrap{position:relative;overflow:hidden;background:linear-gradient(transparent 25px,var(--rule) 25px) 0 0/100% 26px}
+#hl,#code{margin:0;padding:0 60px 78px 8px;border:0;font:inherit;font-variant-ligatures:none;letter-spacing:0;tab-size:4;white-space:pre;word-wrap:normal}
+#hl{position:absolute;left:0;top:0;min-width:100%;pointer-events:none;overflow:visible;will-change:transform}
+#code{position:absolute;inset:0;width:100%;height:100%;resize:none;outline:0;background:none;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);overflow:auto;border-radius:0;-webkit-appearance:none;appearance:none}
+@supports (-webkit-touch-callout:none){#code{padding-left:5px}}
+#code::selection{background:rgb(255 212 59/.45)}
+#hl .k{color:light-dark(#1a5c96,#7cc0f5);font-weight:700}#hl .s{color:light-dark(#a8380f,#ffb38a)}#hl .n{color:light-dark(#8a4a00,#ffd27a)}#hl .f{color:light-dark(#6b3fa6,#cfb0ff)}#hl .c{color:var(--soft)}#hl .x{color:#fff;background:#c62f22}
+#hl .g0{background:rgb(255 200 0/.26)}#hl .g1{background:rgb(60 150 230/.24)}#hl .g2{background:rgb(236 90 140/.22)}#hl .g3{background:rgb(70 180 110/.24)}#hl .gx{background:rgb(214 40 28/.7)}
+#hl .el{position:absolute;left:0;right:0;height:26px;background:rgb(214 40 28/.2);border-bottom:2px solid #c62f22}
+</style>
+<main id="ed">
+  <div id="gut" aria-hidden="true"><div id="nums">1</div></div>
+  <div id="wrap"><pre id="hl" aria-hidden="true"></pre>
+  <textarea id="code" aria-label="Python കോഡ്" wrap="off" spellcheck="false" autocapitalize="none" autocomplete="off" autocorrect="off" data-gramm="false"></textarea></div>
+</main>
+
+<style>
+#opts{display:flex;gap:6px;padding:6px;background:var(--tray);color:#fff}
+#opts>*{height:44px;border-radius:10px;background:rgb(255 255 255/.14);font-size:14px;line-height:1.1}
+#opts button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;white-space:nowrap}
+#opts i{flex:none;width:32px;height:18px;border-radius:9px;background:rgb(0 0 0/.35);position:relative}
+#opts i::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;left:2px;top:2px;transition:left .15s}
+#opts [aria-checked=true] i{background:var(--run)}#opts [aria-checked=true] i::after{left:16px;background:#2a2300}
+#les{flex:0 1 84px;padding:0 8px;color:#fff;-webkit-appearance:none;appearance:none;text-align:center}
+#les option{color:#1b2836;background:#fff}
+</style>
+<div id="opts">
+  <button id="ac" role="switch" aria-checked="true">Auto complete<i></i></button>
+  <button id="ai" role="switch" aria-checked="true">Auto indent<i></i></button>
+  <select id="les" aria-label="പാഠം തിരഞ്ഞെടുക്കുക"><option value="">പാഠം ▾</option></select>
+</div>
+
+<style>
+#out{background:var(--out);color:var(--outink);overflow:auto;padding:8px 12px 14px;min-height:84px}
+#out pre{margin:0;font:400 15px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#msg:not(:empty){font-size:15px;margin:2px 0}
+#err{border-top:2px solid var(--bad);margin-top:6px;padding-top:6px}
+#err code{display:block;font:700 14px/1.45 var(--mono);color:var(--bad);overflow-wrap:anywhere}
+#err p{margin:5px 0 8px;font-size:16px}
+#go,#ask button{height:44px;padding:0 14px;border-radius:10px;background:light-dark(#2a2300,#ffd43b);color:light-dark(#fff,#2a2300);font-weight:700}
+#ask{display:flex;gap:6px;margin-top:4px}
+#ask input{flex:1;height:44px;border-radius:10px;padding:0 12px;background:light-dark(#fff,#15202b);color:var(--ink);font:400 16px var(--mono);border:2px solid light-dark(#2a2300,#ffd43b)}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1b2836;color:#fff;border-radius:10px;padding:9px 16px;font-size:15px;max-width:92vw;width:max-content;opacity:0;transition:opacity .2s;pointer-events:none;border:1px solid rgb(255 255 255/.3)}
+#toast.on{opacity:1}
+@media(max-width:374px){#opts button{font-size:13px;gap:5px;padding:0 5px}#bar button{padding:0 9px}#les{flex-basis:66px;padding:0 4px}}
+@media(max-height:470px) and (max-width:899px){body{grid-template-rows:auto auto auto minmax(0,1fr)}#opts,#out{display:none}#keys button:nth-child(n+21){display:none}}
+@media(min-width:900px){body{grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,3fr) minmax(0,2fr)}body>*{grid-column:1}#out{grid-column:2;grid-row:1/-1}#keys{max-width:720px;width:100%}#opts button,#opts select{flex:none;padding:0 14px}}
+</style>
+<section id="out" aria-live="polite">
+  <pre id="txt"></pre>
+  <form id="ask" hidden><input id="ans" aria-label="input() ഉത്തരം" autocomplete="off" autocapitalize="none" placeholder="ഇവിടെ എഴുതൂ"><button>OK</button></form>
+  <div id="msg">Run അമർത്തിയാൽ ഫലം ഇവിടെ കാണാം.</div>
+  <div id="err" hidden><code id="ename"></code><p id="ehint"></p><button id="go"></button></div>
+</section>
+<div id="toast" role="status"></div>
+
+<!-- Python runs in a worker, so a never-ending loop can be stopped -->
+<script type="text/plain" id="worker">
+let B,inp=[],k=0,n=0,buf='',last=0;
+const send=(t,s)=>postMessage({t,s});
+const flush=()=>{if(buf){send('out',buf);buf='';last=Date.now()}};
+self.pyput=s=>{n+=s.length;if(n>40000){flush();send('much');for(;;);}buf+=s;if(buf.length>2000||Date.now()-last>60)flush()};
+self.prompt=m=>{m=String(m||'');if(k<inp.length){const v=inp[k++];pyput(m+v+'\n');return v}pyput(m);flush();send('need');for(;;);};
+const load=(urls)=>{let e;for(const u of urls){try{importScripts(u);return}catch(x){e=x}}throw e};
+onmessage=e=>{const d=e.data;
+  if(d.t==='boot'){
+    try{load(d.urls);B=self.__BRYTHON__;
+      B.runPythonSource("import _sys\nfrom browser import self as _w\nclass _O:\n    def write(self,s):\n        s=str(s)\n        _w.pyput(s)\n        return len(s)\n    def flush(self):\n        pass\n_sys.stdout=_O()\n",{name:'_boot'});
+      send('ready')}catch(x){send('fail',String(x&&x.message||x))}
+    return}
+  inp=d.inp;
+  try{if(d.lib)load(d.lib)}catch(x){send('fail',String(x&&x.message||x));return}
+  try{B.runPythonSource(d.code,{name:'__main__'});flush();send('done')}
+  catch(x){flush();let s='';try{s=B.error_trace(x)}catch(y){}send('err',s||String(x&&x.message||x))}
+};
+</script>
+
+<script>
+{
+const $=i=>document.getElementById(i),ta=$('code'),hl=$('hl'),LH=26;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LESSONS={
+'ചായക്കട ബിൽ':`# എല്ലാ price-ഉം കൂട്ടുന്ന
+# total_price function എഴുതൂ
+# ഉത്തരം: Total: 37
+
+items = [
+    {'name': 'Chaya', 'price': 12},
+    {'name': 'Porotta', 'price': 15},
+    {'name': 'Vada', 'price': 10}
+]
+
+`,
+'മാർക്ക് ലിസ്റ്റ് (ഉത്തരം)':`a = [
+    {'name': 'Anu', 'mark': 92},
+    {'name': 'Rahul', 'mark': 67},
+    {'name': 'Meera', 'mark': 35}
+]
+
+def show_grades(students):
+    passed = 0
+    for d in students:
+        mark = d['mark']
+        if mark >= 80:
+            print(d['name'], ': A')
+            passed += 1
+        elif mark >= 50:
+            print(d['name'], ': B')
+            passed += 1
+        else:
+            print(d['name'], ': Fail')
+    return passed
+
+result = show_grades(a)
+print('Passed:', result)
+`,
+'പുതിയത് (ശൂന്യം)':''};
+
+/* ---------- saved state ---------- */
+const KEY='pyed.v1',st={code:LESSONS['ചായക്കട ബിൽ'],ac:true,ai:true};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)};
+
+/* ---------- colouring ---------- */
+const KW='False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' ');
+const FN='print input len range int str float list dict set tuple sum min max sorted enumerate zip abs round type open map filter any all reversed isinstance bool chr ord'.split(' ');
+const kwS=new Set(KW),fnS=new Set(FN);
+const RX=/^( +)|(#.*)|("""[\s\S]*?(?:"""|(?![\s\S]))|'''[\s\S]*?(?:'''|(?![\s\S]))|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\$)/gm;
+const paint=s=>{let o='',p=0,m;RX.lastIndex=0;
+  while((m=RX.exec(s))){o+=esc(s.slice(p,m.index));p=RX.lastIndex;const t=m[0];
+    if(m[1]){let i=0;for(;i+4<=t.length;i+=4)o+=`<span class="g${i/4%4}">    </span>`;if(i<t.length)o+=`<span class="gx">${t.slice(i)}</span>`}
+    else if(m[2])o+=`<span class="c">${esc(t)}</span>`;else if(m[3])o+=`<span class="s">${esc(t)}</span>`;else if(m[4])o+=`<span class="n">${t}</span>`;
+    else if(m[5])o+=kwS.has(t)?`<span class="k">${t}</span>`:fnS.has(t)?`<span class="f">${t}</span>`:t;else o+=`<span class="x">$</span>`}
+  return o+esc(s.slice(p))+'\n'};
+let eline=0,lines=0;
+const sync=()=>{hl.style.transform=`translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`;$('nums').style.transform=`translateY(${-ta.scrollTop}px)`;$('wrap').style.backgroundPositionY=-ta.scrollTop+'px'};
+const draw=()=>{hl.innerHTML=(eline?`<span class="el" style="top:${(eline-1)*LH}px"></span>`:'')+paint(ta.value);
+  const n=ta.value.split('\n').length;if(n!==lines){lines=n;$('nums').textContent=Array.from({length:n},(_,i)=>i+1).join('\n')}sync()};
+
+/* ---------- history ---------- */
+let H=[],hi=-1,ht=0,pv='';
+const mark=join=>{const v=ta.value,s=ta.selectionStart,now=Date.now();
+  if(hi>=0&&H[hi].v===v){H[hi].s=s;return}
+  H.length=hi+1;if(join&&now-ht<700&&hi>0)H[hi]={v,s};else{H.push({v,s});if(H.length>300)H.shift();hi=H.length-1}ht=now};
+const btns=()=>{$('undo').disabled=hi<=0;$('redo').disabled=hi>=H.length-1};
+const jump=d=>{if(!H[hi+d])return;hi+=d;ht=0;ta.value=H[hi].v;ta.setSelectionRange(H[hi].s,H[hi].s);done(false)};
+const done=(rec,join)=>{if(rec)mark(join);pv=ta.value;st.code=pv;eline=0;save();btns();draw();suggest();reveal()};
+/* keep the caret in view after changes made by buttons */
+const reveal=()=>{const b=ta.value.slice(0,ta.selectionStart),row=b.split('\n').length-1,y=row*LH;
+  if(y<ta.scrollTop)ta.scrollTop=y;else if(y+LH*1.5>ta.scrollTop+ta.clientHeight)ta.scrollTop=y+LH*1.5-ta.clientHeight;sync()};
+
+/* ---------- editing helpers ---------- */
+const lineStart=(v,p)=>v.lastIndexOf('\n',p-1)+1;
+const put=(a,b,t,c)=>{ta.setRangeText(t,a,b,'end');const p=a+(c??t.length);ta.setSelectionRange(p,p)};
+const insert=(t,back=0)=>{const a=ta.selectionStart,b=ta.selectionEnd,i=t.indexOf('|');let x=t.replace('|','');
+  if(i>=0&&a!==b&&x.length>1){const sel=ta.value.slice(a,b);x=x.slice(0,i)+sel+x.slice(i);put(a-back,b,x)}
+  else put(a-back,b,x,i<0?x.length:i);
+  if(st.ai&&x.endsWith(':'))dedent();done(true)};
+const shift=d=>{const v=ta.value,a=ta.selectionStart,b=ta.selectionEnd,s=lineStart(v,a);let e=v.indexOf('\n',b>a&&v[b-1]==='\n'?b-1:b);if(e<0)e=v.length;
+  let first=0,tot=0;const out=v.slice(s,e).split('\n').map((l,i)=>{const w=l.match(/^ */)[0].length,n=d>0?(Math.floor(w/4)+1)*4:Math.max(0,Math.ceil(w/4)*4-4),df=(l||d>0&&a===b)?n-w:0;if(!i)first=df;tot+=df;return df>0?' '.repeat(df)+l:l.slice(-df)}).join('\n');
+  ta.setRangeText(out,s,e,'preserve');const na=Math.max(s,a+first);ta.setSelectionRange(na,a===b?na:b+tot);done(true)};
+const move=k=>{const v=ta.value;let p=ta.selectionStart;
+  if(k==='l')p=Math.max(0,p-1);else if(k==='r')p=Math.min(v.length,ta.selectionEnd+(ta.selectionEnd===p?1:0));
+  else{const s=lineStart(v,p),c=p-s;if(k==='u'){if(!s)p=0;else{const q=lineStart(v,s-1);p=Math.min(q+c,s-1)}}
+    else{const e=v.indexOf('\n',p);if(e<0)p=v.length;else{let f=v.indexOf('\n',e+1);if(f<0)f=v.length;p=Math.min(e+1+c,f)}}}
+  ta.setSelectionRange(p,p);suggest();reveal()};
+/* text of a line without its comment */
+const bare=l=>l.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g,m=>'_'.repeat(m.length)).replace(/#.*/,'').trimEnd();
+/* else / elif / except line back out by one step */
+const dedent=()=>{const p=ta.selectionStart,v=ta.value,s=lineStart(v,p),l=v.slice(s,p),m=l.match(/^( +)(else|elif\b.*|except\b.*|finally):$/);if(!m)return;
+  const up=v.slice(0,s).split('\n').slice(0,-1).reverse().find(x=>x.trim());if(!up)return;const ui=up.match(/^ */)[0].length;
+  if(ui!==m[1].length||/^\s*(if|elif|for|while|try|except)\b/.test(up))return;const n=Math.min(4,m[1].length);ta.setRangeText('',s,s+n,'preserve');ta.setSelectionRange(p-n,p-n)};
+
+/* ---------- typing on the phone keyboard ---------- */
+const PAIR={'(':')','[':']','{':'}',"'":"'",'"':'"'};
+ta.addEventListener('input',()=>{
+  let v=ta.value,p=ta.selectionStart;
+  const fix=v.replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u00a0/g,' ').replace(/\r/g,'').replace(/\t/g,'    ');
+  if(fix!==v){const q=p+fix.length-v.length;ta.value=v=fix;p=v.length-pv.length===1?p:q;ta.setSelectionRange(p,p)}
+  const add=v.length===pv.length+1&&v.slice(0,p-1)+v.slice(p)===pv?v[p-1]:'',nx=v[p]||'',
+        del=v.length===pv.length-1&&pv.slice(0,p)+pv.slice(p+1)===v?pv[p]:'';
+  if(add==='\n'&&st.ai){
+    const prev=v.slice(lineStart(v,p-1),p-1),b=bare(prev);let w=prev.match(/^ */)[0].length;
+    const inner=/[(\[{]$/.test(b)&&/[)\]}]/.test(nx);
+    if(/[:(\[{]$/.test(b))w+=4;else if(/^\s*(return|break|continue|pass|raise)\b/.test(b))w=Math.max(0,w-4);
+    const t=' '.repeat(w);put(p,p,inner?t+'\n'+' '.repeat(w-4):t,w)}
+  else if(add===':'&&st.ai)dedent();
+  else if(add&&nx===add&&(add==="'"||add==='"'))ta.setRangeText('',p,p+1,'preserve');
+  else if(add&&nx===add&&')]}'.includes(add)&&bare(v).split(add).length>bare(v).split({')':'(',']':'[','}':'{'}[add]).length)ta.setRangeText('',p,p+1,'preserve');
+  else if(PAIR[add]&&st.ac&&/^[\s)\]},:]?$/.test(nx)&&!(PAIR[add]===add&&/[\w'"]/.test(v[p-2]||''))){ta.setRangeText(PAIR[add],p,p,'preserve');ta.setSelectionRange(p,p)}
+  else if(del===' '&&st.ai){const s=lineStart(v,p),l=v.slice(s,p);if(/^ +$/.test(l)&&l.length%4===3)put(p-3,p,'')}
+  else if(PAIR[del]&&nx===PAIR[del]&&st.ac)ta.setRangeText('',p,p+1,'preserve');
+  done(true,/\w/.test(add));
+});
+ta.addEventListener('scroll',sync,{passive:true});
+document.addEventListener('selectionchange',()=>{if(document.activeElement===ta)suggest()});
+let escd=false;
+ta.addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,k=e.key;
+  if(k==='Tab'&&!escd){e.preventDefault();shift(e.shiftKey?-1:1)}
+  else if(c&&k==='Enter'){e.preventDefault();run()}
+  else if(c&&/^[zy]$/i.test(k)){e.preventDefault();jump(/y/i.test(k)||e.shiftKey?1:-1)}
+  escd=k==='Escape'});
+
+/* ---------- symbol keys ---------- */
+const ar=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const K=[['>',ar('M4 5v14M9 12h11m-5-5 5 5-5 5'),'അകത്തേക്ക് (4 space)','y'],['<',ar('M20 5v14M15 12H4m5-5-5 5 5 5'),'പുറത്തേക്ക് (4 space)','y'],['(|)','()'],['[|]','[]'],['{|}','{}'],["'|'","''"],['"|"','""'],[':'],['='],['_'],
+[','],['.'],['+'],['-'],['*'],['/'],[' <','<'],[' >','>'],['!'],['#'],
+['l',ar('M20 12H4m6-6-6 6 6 6'),'ഇടത്തേക്ക്'],['r',ar('M4 12h16m-6-6 6 6-6 6'),'വലത്തേക്ക്'],['u',ar('M12 20V4m-6 6 6-6 6 6'),'മുകളിലേക്ക്'],['d',ar('M12 4v16m-6-6 6 6 6-6'),'താഴേക്ക്'],['=='],['>='],['<='],['+='],['%'],["f'|'","f''"]];
+$('keys').innerHTML=K.map((k,i)=>`<button data-i="${i}" class="${k[3]||''}" aria-label="${esc(k[2]||(k[1]||k[0]).replace(/ /g,''))}">${k[1]?.[0]==='<'&&k[1].length>1?k[1]:esc(k[1]||k[0])}</button>`).join('');
+const press=i=>{const k=K[i][0];ta.focus({preventScroll:true});
+  if(k==='>')shift(1);else if(k==='<')shift(-1);else if(/^[lrud]$/.test(k))move(k);else insert(k.trim())};
+/* buttons must not take focus, or the phone keyboard would close */
+for(const id of['keys','sug','undo','redo'])$(id).addEventListener('mousedown',e=>e.preventDefault());
+let rep,held=false;const stopRep=()=>{clearTimeout(rep);clearInterval(rep)};
+$('keys').addEventListener('pointerdown',e=>{held=false;const b=e.target.closest('button');if(!b||!/^[lrud]$/.test(K[b.dataset.i][0]))return;stopRep();rep=setTimeout(()=>{held=true;rep=setInterval(()=>press(b.dataset.i),70)},380)});
+for(const n of['pointerup','pointercancel','pointerleave'])$('keys').addEventListener(n,stopRep);
+$('keys').addEventListener('contextmenu',e=>e.preventDefault());
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!held)press(b.dataset.i);held=false});
+
+/* ---------- auto complete ---------- */
+const SN=[['print( )','print(|)'],['for … in …:','for | in :'],['if … :','if |:'],['elif … :','elif |:'],['else:','else:'],['def … ( ):','def |():'],['return','return '],['while … :','while |:'],['input( )','input(|)']];
+const ME='append(|) items() keys() values() get(|) join(|) split(|) strip() upper() lower() replace(|) format(|) sort() pop() remove(|) insert(|) count(|) index(|) startswith(|) endswith(|) title() capitalize() isdigit() extend(|) reverse() copy() clear() update(|)'.split(' ');
+const KT={else:'else:',try:'try:',finally:'finally:',True:'True',False:'False',None:'None',pass:'pass',break:'break',continue:'continue'};
+let list=[];
+const suggest=()=>{const box=$('sug');if(box.hidden=!st.ac)return;
+  const p=ta.selectionStart,v=ta.value,ln=v.slice(lineStart(v,p),p),after=v[p]||'';list=[];let pre='',note='';
+  const q=ln.replace(/\\./g,'__').replace(/'[^']*'|"[^"]*"/g,m=>'_'.repeat(m.length));
+  const names=()=>{const rest=bare2(v.slice(0,p-pre.length)+' '+v.slice(p).replace(/^\w+/,''));return[...new Set(rest.match(/[A-Za-z_]\w*/g)||[])].filter(w=>w.length>1&&!kwS.has(w)&&!fnS.has(w))};
+  const call=t=>after==='('?t.replace(/\(.*$/,''):t;
+  if(/#/.test(q)||/['"]/.test(q)){const m=/\[(['"])(\w*)$/.exec(ln);
+    if(m&&!/#/.test(q)){pre=m[2];const ks=[...new Set([...v.matchAll(/['"](\w+)['"]\s*:/g)].map(x=>x[1]))];list=ks.filter(w=>w.startsWith(pre)&&w!==pre).map(w=>[w,w])}else note='quotes-ന്റെ ഉള്ളിൽ'}
+  else{const d=/[\w\])'"]\.([A-Za-z_]\w*)?$/.exec(q),m=/[A-Za-z_]\w*$/.exec(q);
+    if(d){pre=d[1]||'';list=ME.filter(t=>t.startsWith(pre)).map(t=>[t.replace('|',''),call(t)])}
+    else if(m){pre=m[0];const lo=pre.toLowerCase(),ok=w=>w.toLowerCase().startsWith(lo)&&w!==pre;
+      list=[...names().filter(ok).map(w=>[w,w]),...(/^\s*\w+$/.test(ln)?SN.filter(s=>/…/.test(s[0])&&ok(s[0])).map(s=>[...s]):[]),...FN.filter(ok).map(w=>[w+'( )',call(w+'(|)')]),...KW.filter(ok).map(w=>[w,KT[w]||w+' '])]}
+    else if(!ln.trim())list=SN.map(s=>[...s]);
+    else if(/[\s([{,=+\-*/<>]$/.test(ln))list=[...names().slice(-12).reverse().map(w=>[w,w]),['range( )','range(|)'],['len( )','len(|)']]}
+  list=list.slice(0,12).map(x=>[...x,pre.length]);
+  box.innerHTML=list.map(([l,,n],i)=>`<button data-i="${i}">${n?`<b>${esc(l.slice(0,n))}</b>`:''}${esc(l.slice(n))}</button>`).join('')||`<span>${note||'എഴുതുമ്പോൾ വാക്കുകൾ ഇവിടെ വരും'}</span>`;box.scrollLeft=0};
+const bare2=s=>s.replace(/#.*|'(?:\\.|[^'\\\n])*'?|"(?:\\.|[^"\\\n])*"?/g,' ');
+$('sug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[,t,n]=list[b.dataset.i];ta.focus({preventScroll:true});insert(t,n)});
+
+/* ---------- bar ---------- */
+$('undo').onclick=()=>jump(-1);$('redo').onclick=()=>jump(1);
+const sw=k=>{$(k).setAttribute('aria-checked',st[k])};
+for(const k of['ac','ai'])$(k).onclick=()=>{st[k]=!st[k];sw(k);save();suggest()};
+$('les').insertAdjacentHTML('beforeend',Object.keys(LESSONS).map(k=>`<option>${k}</option>`).join(''));
+$('les').onchange=e=>{const k=e.target.value;e.target.value='';if(!(k in LESSONS))return;ta.value=LESSONS[k];const n=ta.value.length;ta.setSelectionRange(n,n);done(true);clearOut();toast('പഴയ കോഡ് തിരികെ വേണമെങ്കിൽ Undo')};
+let lastErr=null;
+$('copy').onclick=async()=>{let t=ta.value.trimEnd();if(lastErr&&lastErr.code===ta.value)t+='\n\n# Error (line '+lastErr.line+'): '+lastErr.name;
+  try{await navigator.clipboard.writeText(t);toast('Copy ആയി. ചാറ്റിൽ paste ചെയ്യൂ')}
+  catch(e){const s=[ta.selectionStart,ta.selectionEnd];ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}if(ok)ta.setSelectionRange(...s);toast(ok?'Copy ആയി. ചാറ്റിൽ paste ചെയ്യൂ':'കോഡ് select ആയി. അമർത്തിപ്പിടിച്ച് Copy എടുക്കൂ')}};
+
+/* ---------- errors in simple Malayalam ---------- */
+const hint=(m,L,up)=>{const b=bare(L),g=(r,s=m)=>r.exec(s);let x;
+  if(/\$[A-Za-z_]/.test(b))return'Variable-ന്റെ മുമ്പിൽ $ വേണ്ട. അത് PHP-യിൽ മാത്രം.';
+  if(/^\s*echo\b/.test(b))return'echo PHP-യുടേതാണ്. Python-ൽ print(...) എഴുതണം.';
+  if(/^\s*print\s+[^(\s=]/.test(b)&&/Syntax/.test(m))return'print-ന് bracket വേണം: print(...).';
+  if(/\+\+|--\s*;?$/.test(b)&&/Syntax/.test(m))return'Python-ൽ ++ ഇല്ല. പകരം += 1 എഴുതുക.';
+  if(/&&|\|\|/.test(b))return'&& എന്നതിന് and, || എന്നതിന് or എഴുതുക.';
+  if(/^\s*(else\s+if|elseif|elsif)\b/.test(b))return'Python-ൽ elif എന്നാണ് എഴുതേണ്ടത്.';
+  if(/^\s*el\s*:/.test(b))return'el അല്ല, else: എന്ന് മുഴുവൻ എഴുതണം.';
+  if(/^\s*function\b/.test(b))return'function എന്നതിന് പകരം def എഴുതുക.';
+  if(/^\s*foreach\b/.test(b))return'Python-ൽ: for ഒരാൾ in ലിസ്റ്റ്: എന്ന രീതിയിൽ എഴുതണം.';
+  if(/=>/.test(b))return'=> PHP-യുടേതാണ്. Dictionary-യിൽ : ഉപയോഗിക്കുക.';
+  if(/expected an indented block/.test(m))return'മുകളിലെ വരി : കൊണ്ട് തീർന്നു. അതുകൊണ്ട് ഈ വരി 4 space അകത്തേക്ക് നീക്കണം. മഞ്ഞ നിറമുള്ള ആദ്യത്തെ ബട്ടൺ അമർത്തൂ.';
+  if(/unexpected indent/.test(m))return'ഈ വരി ആവശ്യമില്ലാതെ അകത്തേക്ക് നീങ്ങി. മഞ്ഞ നിറമുള്ള രണ്ടാമത്തെ ബട്ടൺ കൊണ്ട് പുറത്തേക്ക് നീക്കൂ.';
+  if(/unindent does not match/.test(m)||(/Syntax/.test(m)&&L.match(/^ */)[0].length%4))return'ഈ വരിയുടെ അകലം മുകളിലെ വരികളുമായി ഒക്കുന്നില്ല. 0, 4, 8, 12 എന്നിങ്ങനെ space വേണം.';
+  if(/expected ':'/.test(m)||(/invalid syntax$/.test(m)&&/^\s*(if|elif|else|for|while|def|class|try|except|with)\b/.test(b)&&!/:$/.test(b)))return'വരിയുടെ അവസാനം : വിട്ടുപോയി.';
+  if(/^\s*(else|elif)\b/.test(b)&&/invalid syntax/.test(m))return'ഇത് അതിന്റെ if-ന്റെ നേരെ താഴെ, അതേ അകലത്തിൽ ആണോ എന്ന് നോക്കൂ.';
+  if(/Maybe you meant '=='/.test(m))return'ഒരുപോലെയാണോ എന്ന് നോക്കാൻ == വേണം. ഒരു = വില കൊടുക്കാൻ മാത്രം.';
+  if((x=g(/'(.)' was never closed/)))return`തുറന്ന ${x[1]} അടച്ചിട്ടില്ല.`;
+  if((x=g(/unmatched '(.)'/)))return`${x[1]} ഒന്ന് കൂടുതലാണ്, അല്ലെങ്കിൽ അത് തുറന്നിട്ടില്ല.`;
+  if(/unterminated/.test(m)||(/invalid syntax/.test(m)&&/['"]/.test(b)))return"Quotes അടച്ചോ എന്ന് നോക്കൂ. തുടങ്ങിയ അതേ quote കൊണ്ട് തീരണം.";
+  if((x=g(/name '(\w+)' is not defined/)))return{true:'True എന്ന് വലിയ T-യിൽ എഴുതണം.',false:'False എന്ന് വലിയ F-ൽ എഴുതണം.',null:'Python-ൽ null ഇല്ല. None എഴുതുക.'}[x[1]]||`${x[1]} എന്താണെന്ന് Python-ന് അറിയില്ല. അതൊരു വാക്കാണെങ്കിൽ quotes ഇടണം. Variable ആണെങ്കിൽ spelling നോക്കൂ, മുകളിൽ അത് ഉണ്ടാക്കിയോ എന്നും നോക്കൂ.`;
+  if(/concatenate|unsupported operand type.*str/.test(m))return'വാക്കും നമ്പറും + കൊണ്ട് ചേർക്കാൻ പറ്റില്ല. print-ൽ രണ്ടിനും ഇടയിൽ comma ഇടുക.';
+  if((x=g(/'dict' object has no attribute '(\w+)'/)))return`Dictionary-യിൽ നിന്ന് എടുക്കാൻ .${x[1]} അല്ല, ['${x[1]}'] എഴുതണം.`;
+  if(/has no attribute/.test(m))return'കുത്തിന് (.) ശേഷം എഴുതിയ പേര് ശരിയല്ല. Spelling നോക്കൂ.';
+  if((x=g(/KeyError: (.*)/)))return`${x[1]} എന്ന പേര് dictionary-യിൽ ഇല്ല. Spelling നോക്കൂ.`;
+  if(/IndexError/.test(m))return'List-ൽ അത്രയും സാധനങ്ങൾ ഇല്ല. എണ്ണം 0-ൽ നിന്നാണ് തുടങ്ങുന്നത്.';
+  if(/unpack/.test(m))return'രണ്ട് പേര് കൊടുത്തു, പക്ഷേ അത്ര വിലകൾ അല്ല കിട്ടിയത്. Dictionary ആണെങ്കിൽ .items() ചേർക്കൂ.';
+  if(/invalid literal for int/.test(m))return'ഇത് നമ്പർ അല്ല. int(...) ഉള്ളിൽ അക്കങ്ങൾ മാത്രം വേണം.';
+  if(/ZeroDivision/.test(m))return'0 കൊണ്ട് ഹരിക്കാൻ പറ്റില്ല.';
+  if(/not callable/.test(m))return'ഇത് function അല്ല. ( ) വേണ്ട, അല്ലെങ്കിൽ [ ] ആണ് വേണ്ടത്.';
+  if(/missing \d+|takes \d+|positional argument/.test(m))return'Function-ന് കൊടുത്ത വിലകളുടെ എണ്ണം ശരിയല്ല. def വരിയിൽ എത്ര എണ്ണം ഉണ്ടെന്ന് നോക്കൂ.';
+  if(/UnboundLocal/.test(m))return'Function-ന്റെ ഉള്ളിൽ ഈ variable-ന് ആദ്യം ഒരു വില കൊടുക്കണം.';
+  if(/call stack|Recursion/.test(m))return'Function സ്വയം വിളിച്ചുകൊണ്ടേയിരിക്കുന്നു. നിർത്താൻ ഒരു if വേണം.';
+  if(/No module|ModuleNotFound|ImportError/.test(m))return'ഈ module ഇവിടെ കിട്ടില്ല. math, random, datetime, json പോലുള്ളവ കിട്ടും.';
+  if(/Syntax/.test(m))return'ഈ വരിയിലോ തൊട്ടുമുകളിലോ എന്തോ വിട്ടുപോയി. Bracket, quotes, comma, : എന്നിവ നോക്കൂ.';
+  return'ഈ വരി ഒന്നുകൂടി നോക്കൂ. മനസ്സിലായില്ലെങ്കിൽ Copy എടുത്ത് ചാറ്റിൽ ചോദിക്കൂ.'};
+
+/* ---------- running ---------- */
+const V='3.15.1',cdn=f=>[`https://cdn.jsdelivr.net/npm/brython@${V}/${f}`,`https://unpkg.com/brython@${V}/${f}`];
+const wurl=URL.createObjectURL(new Blob([$('worker').textContent],{type:'text/javascript'}));
+let w=null,ready=false,job=null,timer;
+const spawn=()=>{ready=false;w=new Worker(wurl);w.onmessage=e=>on(e.data);w.onerror=e=>{e.preventDefault();on({t:'fail',s:e.message})};w.postMessage({t:'boot',urls:cdn('brython.min.js')})};
+const clearOut=()=>{$('txt').textContent='';$('msg').textContent='';$('err').hidden=true;$('ask').hidden=true;lastErr=null};
+const busy=b=>{$('run').textContent=b?'Stop':'Run';$('run').classList.toggle('stop',b)};
+const end=m=>{clearTimeout(timer);w?.terminate();w=null;busy(false);if(m)$('msg').textContent=m;if(job)job.on=false;spawn()};
+const start=()=>{$('msg').textContent='';clearTimeout(timer);timer=setTimeout(()=>end('10 സെക്കൻഡ് കഴിഞ്ഞിട്ടും തീർന്നില്ല, അതുകൊണ്ട് നിർത്തി. while loop ഒരിക്കലും തീരാത്തതാണോ എന്ന് നോക്കൂ.'),10000);
+  const lib=/^\s*(import|from)\s/m.test(job.code)?cdn('brython_stdlib.js'):null;w.postMessage({t:'run',code:job.code,inp:job.inp,lib})};
+const go=()=>{clearOut();job.on=true;busy(true);if(!w)spawn();if(ready)start();else $('msg').textContent='Python തയ്യാറാകുന്നു…'};
+const run=()=>{if(job?.on){end('നിർത്തി.');return}ta.blur();eline=0;draw();job={code:ta.value,inp:[]};go()};
+const on=({t,s})=>{
+  if(t==='ready'){ready=true;if(job?.on)start();return}
+  if(t==='fail'){w?.terminate();w=null;clearTimeout(timer);if(job?.on){job.on=false;busy(false);$('msg').textContent='Python ലോഡ് ആയില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും Run അമർത്തൂ.'}return}
+  if(!job?.on)return;const o=$('out');
+  if(t==='out'){$('txt').append(s);o.scrollTop=o.scrollHeight}
+  else if(t==='need'){end();$('ask').hidden=false;$('ans').value='';$('ans').focus()}
+  else if(t==='much')end('Output വളരെ കൂടുതലാണ്, അതുകൊണ്ട് നിർത്തി. Loop തീരുന്നുണ്ടോ എന്ന് നോക്കൂ.');
+  else if(t==='done')end($('txt').textContent?'':'പ്രോഗ്രാം ഓടി, പക്ഷേ ഒന്നും കാണിച്ചില്ല. print(...) ഇട്ടോ എന്ന് നോക്കൂ.');
+  else if(t==='err'){end();const src=job.code.split('\n'),raw=s.trim().split('\n').pop();
+    let n=+([...s.matchAll(/", line (\d+)/g)].pop()?.[1]||1);n=Math.min(n,src.length);while(n>1&&!src[n-1].trim())n--;
+    const im=/^\s*(?:import|from)\s+([\w.]+)/.exec(src[n-1]),name=/^JavascriptError/.test(raw)?/call stack/.test(raw)?'RecursionError: maximum recursion depth exceeded':im?`ModuleNotFoundError: No module named '${im[1]}'`:raw:raw;
+    lastErr={code:job.code,line:n,name};$('ename').textContent=name;$('ehint').textContent=hint(name,src[n-1],src[n-2]||'');$('go').textContent=`വരി ${n} കാണിക്കൂ`;$('err').hidden=false;
+    if(ta.value===job.code){eline=n;draw();ta.scrollTop=Math.max(0,(n-3)*LH);sync()}$('err').scrollIntoView({block:'nearest'})}};
+$('run').onclick=run;
+$('ask').onsubmit=e=>{e.preventDefault();job.inp.push($('ans').value);$('ans').blur();go()};
+$('go').onclick=()=>{const n=lastErr?.line||1,L=ta.value.split('\n').slice(0,n),p=L.join('\n').length;ta.focus();ta.setSelectionRange(p,p);ta.scrollTop=Math.max(0,(n-3)*LH);sync();suggest()};
+
+/* ---------- open ---------- */
+const hot=window.claude?.hot;
+const boot=d=>{try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+  if(d&&typeof d.code==='string')Object.assign(st,d);
+  ta.value=st.code;ta.setSelectionRange(st.code.length,st.code.length);sw('ac');sw('ai');done(true);ta.scrollTop=0;sync();
+  hot?.snapshot?.(()=>({...st}));spawn()};
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+}
+</script>
+</body>
+</html>
