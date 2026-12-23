@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Phone Python editor</title>
-<meta name="claude:search" content="A small Python code editor and runner made for phones, with labels in Malayalam. Type code with big symbol keys, suggestions that know which name is a list, a dict or a text and show the PHP word for the same job, and automatic indentation, then tap Run to see the output or an error explained in simple Malayalam. Looks like a ruled school notebook under a blue key tray with a yellow output area. Also known as a mobile Python playground, online IDE or compiler.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="A small Python code editor and runner made for phones, with labels in Malayalam. Type code with big symbol keys, a list of suggestions under the word being typed that knows a list from a dict and shows the PHP word for the same job, and automatic indentation, then tap Run to see the output or an error explained in simple Malayalam. Looks like a ruled school notebook under a blue key tray with a yellow output area. Also known as a mobile Python playground, online IDE or compiler.">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
 :root{color-scheme:light dark;--paper:light-dark(#fff,#15202b);--rule:light-dark(#dbe7f3,#213142);--ink:light-dark(#1b2836,#e8eef4);--soft:light-dark(#566879,#9db0c2);
@@ -13,7 +13,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--tray);color:var(--ink);font:500 16px/1.45 var(--ui);overflow:hidden;display:grid;grid-template:auto auto auto minmax(104px,1fr) auto fit-content(36%)/minmax(0,1fr);-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--tray);color:var(--ink);font:500 16px/1.45 var(--ui);overflow:hidden;display:grid;grid-template:auto auto minmax(104px,1fr) auto fit-content(36%)/minmax(0,1fr);-webkit-tap-highlight-color:transparent}
 button,select,input{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation}
 button{cursor:pointer;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:3px solid #ffd43b;outline-offset:1px}
@@ -55,21 +55,11 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 <div id="keys" role="toolbar" aria-label="ചിഹ്നങ്ങൾ"></div>
 
 <style>
-#sug{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:0 6px 6px;scrollbar-width:none;min-height:42px}
-#sug::-webkit-scrollbar{display:none}
-#sug button{flex:none;height:36px;padding:0 12px;border-radius:18px;background:rgb(255 255 255/.16);color:#fff;font:500 15px/1 var(--mono);font-variant-ligatures:none}
-#sug button b{color:var(--run);font-weight:700}
-#sug small{font:500 12px/1 var(--mono);opacity:.75;margin-left:7px}
-#sug span{color:#fff;opacity:.8;font-size:14px;padding-left:6px;white-space:nowrap}
-</style>
-<div id="sug" aria-label="നിർദ്ദേശങ്ങൾ"></div>
-
-<style>
 #ed{display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--paper);overflow:hidden;font:400 16px/26px var(--mono);font-variant-ligatures:none}
 #gut{overflow:hidden;padding:0 7px 0 9px;min-width:38px;text-align:right;color:var(--soft);font-size:14px;border-right:2px solid var(--margin);-webkit-user-select:none;user-select:none}
 #gut div{white-space:pre;will-change:transform}
 #wrap{position:relative;overflow:hidden;background:linear-gradient(transparent 25px,var(--rule) 25px) 0 0/100% 26px}
-#hl,#code{margin:0;padding:0 60px 78px 8px;border:0;font:inherit;font-variant-ligatures:none;letter-spacing:0;tab-size:4;white-space:pre;word-wrap:normal}
+#hl,#code{margin:0;padding:0 60px 170px 8px;border:0;font:inherit;font-variant-ligatures:none;letter-spacing:0;tab-size:4;white-space:pre;word-wrap:normal}
 #hl{position:absolute;left:0;top:0;min-width:100%;pointer-events:none;overflow:visible;will-change:transform}
 #code{position:absolute;inset:0;width:100%;height:100%;resize:none;outline:0;background:none;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);overflow:auto;border-radius:0;-webkit-appearance:none;appearance:none}
 @supports (-webkit-touch-callout:none){#code{padding-left:5px}}
@@ -77,13 +67,22 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 #hl .k{color:light-dark(#1a5c96,#7cc0f5);font-weight:700}#hl .s{color:light-dark(#a8380f,#ffb38a)}#hl .n{color:light-dark(#8a4a00,#ffd27a)}#hl .f{color:light-dark(#6b3fa6,#cfb0ff)}#hl .c{color:var(--soft)}#hl .x{color:#fff;background:#c62f22}
 #hl .g0{background:rgb(255 200 0/.26)}#hl .g1{background:rgb(60 150 230/.24)}#hl .g2{background:rgb(236 90 140/.22)}#hl .g3{background:rgb(70 180 110/.24)}#hl .gx{background:rgb(214 40 28/.7)}
 #hl .el{position:absolute;left:0;right:0;height:26px;background:rgb(214 40 28/.2);border-bottom:2px solid #c62f22}
+#sug{position:absolute;z-index:3;width:max-content;min-width:170px;max-width:min(330px,calc(100% - 8px));overflow:auto;overscroll-behavior:contain;background:var(--tray);color:#fff;border:1px solid rgb(255 255 255/.35);border-radius:8px;box-shadow:0 4px 14px rgb(0 0 0/.35);scrollbar-width:none}
+#sug::-webkit-scrollbar{display:none}
+#sug button{display:flex;align-items:center;gap:14px;width:100%;height:38px;padding:0 12px;background:none;color:#fff;font:500 15px/1 var(--mono);font-variant-ligatures:none;white-space:nowrap;text-align:left}
+#sug button+button{border-top:1px solid rgb(255 255 255/.14)}
+#sug button b{color:var(--run);font-weight:700}#sug small{font:500 12px/1 var(--mono);opacity:.75;margin-left:auto}
+#sug .on,#sug button:active{background:rgb(255 255 255/.2)}
+#sug.row{display:flex;min-width:0;max-width:calc(100% - 8px);width:auto;right:4px}
+#sug.row button{flex:none;width:auto;gap:7px}#sug.row button+button{border-top:0;border-left:1px solid rgb(255 255 255/.2)}
+#ms{position:absolute;visibility:hidden;white-space:pre;left:0;top:0}
 #tip{position:absolute;left:6px;right:6px;z-index:2;width:fit-content;max-width:calc(100% - 12px);pointer-events:none;background:light-dark(#17324a,#e8eef4);color:light-dark(#fff,#15202b);border-radius:8px;padding:4px 10px 5px;font:500 14px/1.4 var(--ui)}
 #tip code{display:block;font:400 13px/1.5 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tip b{color:light-dark(#ffd43b,#8a3d00)}#tip p{margin:0}#tip i{font-style:normal;opacity:.75;margin-left:6px;white-space:nowrap}
 </style>
 <main id="ed">
   <div id="gut" aria-hidden="true"><div id="nums">1</div></div>
   <div id="wrap"><pre id="hl" aria-hidden="true"></pre>
-  <textarea id="code" aria-label="Python കോഡ്" wrap="off" spellcheck="false" autocapitalize="none" autocomplete="off" autocorrect="off" data-gramm="false"></textarea><div id="tip" hidden></div></div>
+  <textarea id="code" aria-label="Python കോഡ്" wrap="off" spellcheck="false" autocapitalize="none" autocomplete="off" autocorrect="off" data-gramm="false"></textarea><span id="ms" aria-hidden="true"></span><div id="tip" hidden></div><div id="sug" aria-label="നിർദ്ദേശങ്ങൾ" hidden></div></div>
 </main>
 
 <style>
@@ -117,8 +116,9 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1b2836;color:#fff;border-radius:10px;padding:9px 16px;font-size:15px;max-width:92vw;width:max-content;opacity:0;transition:opacity .2s;pointer-events:none;border:1px solid rgb(255 255 255/.3)}
 #toast.on{opacity:1}
 @media(max-width:374px){#opts button{font-size:13px;gap:5px;padding:0 5px}#bar button{padding:0 9px}#les{flex-basis:66px;padding:0 4px}}
-@media(max-height:470px) and (max-width:899px){body{grid-template-rows:auto auto auto minmax(0,1fr)}#opts,#out{display:none}#keys button:nth-child(n+21){display:none}}
-@media(min-width:900px){body{grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,3fr) minmax(0,2fr)}body>*{grid-column:1}#out{grid-column:2;grid-row:1/-1}#keys{max-width:720px;width:100%}#opts button,#opts select{flex:none;padding:0 14px}}
+@media(max-height:470px) and (max-width:899px){body{grid-template-rows:auto auto minmax(0,1fr)}#opts,#out{display:none}}
+@media(max-height:330px) and (max-width:899px){#keys button:nth-child(n+21){display:none}}
+@media(min-width:900px){body{grid-template:auto auto minmax(0,1fr) auto/minmax(0,3fr) minmax(0,2fr)}body>*{grid-column:1}#out{grid-column:2;grid-row:1/-1}#keys{max-width:720px;width:100%}#opts button,#opts select{flex:none;padding:0 14px}}
 </style>
 <section id="out" aria-live="polite">
   <pre id="txt"></pre>
@@ -557,10 +557,12 @@ const mark=join=>{const v=ta.value,s=ta.selectionStart,now=Date.now();
   H.length=hi+1;if(join&&now-ht<700&&hi>0)H[hi]={v,s};else{H.push({v,s});if(H.length>300)H.shift();hi=H.length-1}ht=now};
 const btns=()=>{$('undo').disabled=hi<=0;$('redo').disabled=hi>=H.length-1};
 const jump=d=>{if(!H[hi+d])return;hi+=d;ht=0;ta.value=H[hi].v;ta.setSelectionRange(H[hi].s,H[hi].s);done(false)};
-const done=(rec,join)=>{if(rec)mark(join);pv=ta.value;st.code=pv;eline=0;save();btns();draw();suggest();reveal()};
+const done=(rec,join)=>{if(rec)mark(join);pv=ta.value;st.code=pv;eline=0;save();btns();draw();reveal();suggest()};
 /* keep the caret in view after changes made by buttons */
 const reveal=()=>{const b=ta.value.slice(0,ta.selectionStart),row=b.split('\n').length-1,y=row*LH;
-  if(y<ta.scrollTop)ta.scrollTop=y;else if(y+LH*1.5>ta.scrollTop+ta.clientHeight)ta.scrollTop=y+LH*1.5-ta.clientHeight;sync()};
+  const room=document.activeElement===ta&&st.ac?Math.min(LH+122,ta.clientHeight*.6):LH*1.5;
+  /* keep two lines above in sight as well */
+  const lo=y+room-ta.clientHeight,hi=Math.max(lo,y-2*LH);if(ta.scrollTop<lo)ta.scrollTop=lo;else if(ta.scrollTop>hi)ta.scrollTop=Math.max(0,hi);sync()};
 
 /* ---------- editing helpers ---------- */
 const lineStart=(v,p)=>v.lastIndexOf('\n',p-1)+1;
@@ -576,7 +578,7 @@ const move=k=>{const v=ta.value;let p=ta.selectionStart;
   if(k==='l')p=Math.max(0,p-1);else if(k==='r')p=Math.min(v.length,ta.selectionEnd+(ta.selectionEnd===p?1:0));
   else{const s=lineStart(v,p),c=p-s;if(k==='u'){if(!s)p=0;else{const q=lineStart(v,s-1);p=Math.min(q+c,s-1)}}
     else{const e=v.indexOf('\n',p);if(e<0)p=v.length;else{let f=v.indexOf('\n',e+1);if(f<0)f=v.length;p=Math.min(e+1+c,f)}}}
-  ta.setSelectionRange(p,p);suggest();reveal()};
+  ta.setSelectionRange(p,p);seen={v:ta.value,p};shut();reveal()};
 /* text of a line without its comment */
 const bare=l=>l.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g,m=>'_'.repeat(m.length)).replace(/#.*/,'').trimEnd();
 /* else / elif / except line back out by one step */
@@ -605,10 +607,14 @@ ta.addEventListener('input',()=>{
   else if(PAIR[del]&&nx===PAIR[del]&&st.ac)ta.setRangeText('',p,p+1,'preserve');
   done(true,/\w/.test(add));
 });
-ta.addEventListener('scroll',()=>{sync();$('tip').hidden=true},{passive:true});
-document.addEventListener('selectionchange',()=>{if(document.activeElement===ta)suggest()});
+ta.addEventListener('scroll',()=>{sync();place()},{passive:true});
+document.addEventListener('selectionchange',()=>{if(document.activeElement===ta&&(ta.selectionStart!==seen.p||ta.value!==seen.v))shut()});
+new ResizeObserver(()=>{if(document.activeElement===ta){reveal();place()}}).observe($('wrap'));
 let escd=false;
-ta.addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,k=e.key;
+ta.addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,k=e.key,open=!$('sug').hidden,tall=open&&!$('sug').className;
+  if(tall&&/^Arrow(Down|Up)$/.test(k)){e.preventDefault();light((pick+(k==='ArrowDown'?1:pick<0?0:-1)+list.length)%list.length);return}
+  if(open&&(k==='Enter'&&pick>=0||k==='Tab'&&tall&&!e.shiftKey)){e.preventDefault();accept(list[Math.max(0,pick)]);return}
+  if(open&&k==='Escape'){shut();return}
   if(k==='Tab'&&!escd){e.preventDefault();shift(e.shiftKey?-1:1)}
   else if(c&&k==='Enter'){e.preventDefault();run()}
   else if(c&&/^[zy]$/i.test(k)){e.preventDefault();jump(/y/i.test(k)||e.shiftKey?1:-1)}
@@ -630,24 +636,38 @@ for(const n of['pointerup','pointercancel','pointerleave'])$('keys').addEventLis
 $('keys').addEventListener('contextmenu',e=>e.preventDefault());
 $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!held)press(b.dataset.i);held=false});
 
-/* ---------- auto complete ---------- */
-let list=[];
-const suggest=()=>{const box=$('sug'),tip=$('tip');if(box.hidden=!st.ac){tip.hidden=true;return}
-  let r;try{r=PY.at(ta.value,ta.selectionStart)}catch(e){console.warn('suggest',e);r={items:[]}}
+/* ---------- auto complete: a list under the word being typed ---------- */
+let list=[],pick=-1,seen={v:null,p:-1};
+const shut=()=>{$('sug').hidden=$('tip').hidden=true;pick=-1};
+const suggest=()=>{const box=$('sug'),tip=$('tip'),p=ta.selectionStart;seen={v:ta.value,p};shut();
+  if(!st.ac||document.activeElement!==ta||p!==ta.selectionEnd)return;
+  let r;try{r=PY.at(ta.value,p)}catch(e){console.warn('suggest',e);return}
   /* words chosen often come first, but a variable of yours stays ahead of the rest */
   list=r.items.map((x,i)=>({...x,o:i-Math.min(6,st.use[x.l]||0)*(x.snip?0:.6)})).sort((a,b)=>a.o-b.o);
-  box.innerHTML=list.map((x,i)=>{const hit=x.n&&x.l.slice(0,x.n).toLowerCase()===ta.value.slice(ta.selectionStart-x.n,ta.selectionStart).toLowerCase();
-    return`<button data-i="${i}">${hit?`<b>${esc(x.l.slice(0,x.n))}</b>${esc(x.l.slice(x.n))}`:esc(x.l)}${x.tag&&x.tag!==x.l?`<small>${esc(x.tag)}</small>`:''}</button>`}).join('')||`<span>${esc(r.note||'എഴുതുമ്പോൾ വാക്കുകൾ ഇവിടെ വരും')}</span>`;
-  box.scrollLeft=0;showTip(r.tip)};
-/* the small card that explains the function you are filling in */
-const showTip=t=>{const tip=$('tip');tip.hidden=!t||document.activeElement!==ta;if(tip.hidden)return;
-  tip.innerHTML=`<code>${esc(t.n)}(${t.ps.map((p,i)=>i===t.i?`<b>${esc(p)}</b>`:esc(p)).join(', ')})</code>${t.doc||t.php?`<p>${esc(t.doc)}${t.php?` <i>PHP: ${esc(t.php)}</i>`:''}</p>`:''}`;
-  const row=ta.value.slice(0,ta.selectionStart).split('\n').length-1,y=row*LH-ta.scrollTop,h=tip.offsetHeight;tip.style.top=(y-h-3>=0?y-h-3:y+LH+3)+'px'};
-ta.addEventListener('blur',()=>{$('tip').hidden=true});
+  if(list.length){const typing=list[0].n>0||/[.'"]$/.test(ta.value.slice(0,p));
+    box.className=typing?'':'row';
+    box.innerHTML=list.map((x,i)=>{const hit=x.n&&x.l.slice(0,x.n).toLowerCase()===ta.value.slice(p-x.n,p).toLowerCase();
+      return`<button data-i="${i}" tabindex="-1"><span>${hit?`<b>${esc(x.l.slice(0,x.n))}</b>${esc(x.l.slice(x.n))}`:esc(x.l)}</span>${x.tag&&x.tag!==x.l?`<small>${esc(x.tag)}</small>`:''}</button>`}).join('');
+    box.hidden=false;box.scrollTo(0,0)}
+  const t=r.tip;if(t){tip.innerHTML=`<code>${esc(t.n)}(${t.ps.map((q,i)=>i===t.i?`<b>${esc(q)}</b>`:esc(q)).join(', ')})</code>${t.doc||t.php?`<p>${esc(t.doc)}${t.php?` <i>PHP: ${esc(t.php)}</i>`:''}</p>`:''}`;tip.hidden=false}
+  place()};
+/* the list goes under the line, or over it when there is no room; the card that explains a function takes the other side */
+const place=()=>{const box=$('sug'),tip=$('tip');if(box.hidden&&tip.hidden)return;
+  const v=ta.value,p=ta.selectionStart,s=lineStart(v,p),y=(v.slice(0,s).split('\n').length-1)*LH-ta.scrollTop,H=$('wrap').clientHeight,W=$('wrap').clientWidth;
+  const out=y<-4||y>H-LH/2;box.style.visibility=tip.style.visibility=out?'hidden':'';if(out)return;
+  const down=H-y-LH-4,up=y-4;let over=false,h=0;
+  if(!box.hidden){const want=box.className?40:Math.min(list.length*39+1,176);over=down<Math.min(want,100)&&up>down;h=Math.min(want,Math.max(40,over?up:down));
+    box.style.maxHeight=h+'px';box.style.top=(over?y-h-2:y+LH+2)+'px';
+    $('ms').textContent=v.slice(s,p-(list[0]?.n||0));box.style.left=box.className?'4px':Math.max(4,Math.min($('ms').offsetWidth-4-ta.scrollLeft,W-box.offsetWidth-4))+'px'}
+  if(!tip.hidden){const k=tip.offsetHeight,hi=over?h+4:0,lo=h&&!over?h+4:0;if(up-hi>=k)tip.style.top=y-hi-k-2+'px';else if(down-lo>=k)tip.style.top=y+LH+lo+2+'px';else tip.hidden=true}};
+const light=i=>{pick=i;const b=[...$('sug').children];b.forEach((x,j)=>x.classList.toggle('on',j===i));b[i]?.scrollIntoView({block:'nearest'})};
+ta.addEventListener('blur',shut);
 const accept=x=>{ta.focus({preventScroll:true});st.use[x.l]=(st.use[x.l]||0)+1;
   /* math.sqrt needs "import math" at the top: add it when it is missing */
   if(x.imp&&!PY.bound(ta.value,x.imp.split(' ').pop())){const v=ta.value,at=/^(?:[ \t]*#.*\n|[ \t]*\n)*/.exec(v)[0].length,p=ta.selectionStart,q=Math.min(at,lineStart(v,p)),t='import '+x.imp+'\n';ta.setRangeText(t,q,q,'preserve');ta.setSelectionRange(p+t.length,p+t.length);toast('import '+x.imp+' മുകളിൽ ചേർത്തു')}
-  insert(x.t,x.n)};
+  insert(x.t,x.n);
+  /* a finished word needs no list; after  (  .  or a space the next step is useful */
+  if(/\w$/.test(ta.value.slice(0,ta.selectionStart)))shut()};
 $('sug').addEventListener('click',e=>{const b=e.target.closest('button');if(b)accept(list[b.dataset.i])});
 
 /* ---------- bar ---------- */
@@ -737,7 +757,10 @@ $('eng').onchange=e=>setEng(e.target.value);
 $('sw').onclick=()=>{setEng('py');run()};
 $('run').onclick=run;
 $('ask').onsubmit=e=>{e.preventDefault();job.inp.push($('ans').value);$('ans').blur();go()};
-$('go').onclick=()=>{const n=lastErr?.line||1,L=ta.value.split('\n').slice(0,n),p=L.join('\n').length;ta.focus();ta.setSelectionRange(p,p);ta.scrollTop=Math.max(0,(n-3)*LH);sync();suggest()};
+$('go').onclick=()=>{const n=lastErr?.line||1,L=ta.value.split('\n').slice(0,n),p=L.join('\n').length;ta.focus();ta.setSelectionRange(p,p);ta.scrollTop=Math.max(0,(n-3)*LH);sync()};
+
+/* iPhones cover the page with the keyboard instead of shrinking it */
+if(!IN&&window.visualViewport)visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;document.body.style.height=h<innerHeight-60?h+'px':'';scrollTo(0,0)});
 
 /* ---------- open ---------- */
 const hot=window.claude?.hot;
