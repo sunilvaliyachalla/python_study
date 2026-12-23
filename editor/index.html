@@ -156,13 +156,13 @@ onmessage=e=>{const d=e.data;
 <!-- the real Python (CPython compiled to WebAssembly: Pyodide). It stays loaded between runs. -->
 <script type="text/plain" id="pyworker">
 const AT='https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
-let P,run,inp=[],k=0,n=0,buf='',last=0,got=0,seen=0;
+let P,M,run,inp=[],k=0,n=0,buf='',last=0,got=0,seen=0;
 const send=(t,s)=>postMessage({t,s});
 const flush=()=>{if(buf){send('out',buf);buf='';last=Date.now()}};
 self.pyput=s=>{n+=s.length;if(n>40000){flush();send('much');for(;;);}buf+=s;if(buf.length>2000||Date.now()-last>60)flush()};
 self.pyask=m=>{if(k<inp.length){const v=inp[k++];pyput(m+v+'\n');return v}pyput(m)};
 /* count the bytes, so the page can show how much has arrived */
-const get=self.fetch.bind(self);
+const done=new Set(),get=self.fetch.bind(self);
 self.fetch=async(...a)=>{const r=await get(...a);if(!r.ok||!r.body)return r;
   const c=new TransformStream({transform(x,q){got+=x.byteLength;if(Date.now()-seen>120){seen=Date.now();send('load',got)}q.enqueue(x)}});
   return new Response(r.body.pipeThrough(c),{status:r.status,headers:r.headers})};
@@ -188,6 +188,20 @@ def _input(prompt=''):
     return v
 sys.stdout = sys.stderr = _Out()
 builtins.input = _input
+async def _pip(name):
+    # gives back the version, or '!' and the reason it failed
+    import micropip
+    from importlib.metadata import version
+    try:
+        await micropip.install(name)
+    except Exception as e:
+        return '!' + (str(e).strip().splitlines() or [type(e).__name__])[0]
+    for c in '=<>!~;[ ':
+        name = name.split(c)[0]
+    try:
+        return name + ' ' + version(name)
+    except Exception:
+        return name
 def _run(code):
     # gives back '' when it ends well, 'need' when input() waits, or 'line|error'
     try:
@@ -212,6 +226,11 @@ def _run(code):
 onmessage=async e=>{const d=e.data;
   if(d.t==='boot'){try{const{loadPyodide}=await import(AT+'pyodide.mjs');P=await loadPyodide({indexURL:AT});P.runPython(START);run=P.globals.get('_run');send('ready',P.runPython('sys.version.split()[0]'))}catch(x){send('fail',String(x&&x.message||x))}return}
   inp=d.inp;k=n=got=0;buf='';
+  /* pip install …  (micropip fetches the package from pypi.org into this page) */
+  for(const{line,names}of d.pip||[])for(const name of names){if(done.has(name))continue;let r;
+    try{if(!M)await P.loadPackage('micropip',{messageCallback(){},errorCallback(){}});M=1;send('pip',name);r=await P.globals.get('_pip')(name)}catch(x){r='!'+String(x&&x.message||x).split('\n')[0]}
+    if(r[0]==='!'){flush();send('err',line+'|PipError: '+name+': '+r.slice(1));return}
+    done.add(name);pyput('pip: '+r+' ✓\n')}
   try{await P.loadPackagesFromImports(d.code,{messageCallback(){},errorCallback(){}})}catch(x){if(!/SyntaxError|IndentationError/.test(String(x))){send('fail',String(x&&x.message||x));return}}
   send('go');
   try{const r=run(d.code);flush();if(r==='need')send('need');else if(r)send('err',r);else send('done')}
@@ -434,7 +453,7 @@ const at=(src,p)=>{
     S('for … in …:','for | in :','for foreach','foreach');S('for … range()','for i in range(|):','for range','for');S('if … :','if |:','if','if');S('def … ():','def |():','def function','function');S('while … :','while |:','while','while');
     if(!/^(if|elif)$/.test(sib)){S('elif … :','elif |:','elif elseif','elseif');S('else:','else:','else','else')}
     S('try … except',"try:\n    |\nexcept ValueError:\n    print('Error')",'try except catch','try');S('class … :','class |:\n    def __init__(self):\n        pass','class extends','class');S('with open()',"with open('|') as f:\n    ",'with open','fopen');S('match … case','match |:\n    case 1:\n        \n    case _:\n        ','match case switch','switch');
-    S('import','import ','import require include','require');S('from … import','from ','from import','use');S('assert','assert ','assert','assert');S('global','global ','global','global');S('raise','raise ','raise throw','throw');S('del','del ','del unset','unset');S('pass','pass','pass','{}');S('yield','yield ','yield','yield');
+    S('import','import ','import require include','require');S('from … import','from ','from import','use');S('pip install','pip install ','pip install composer','composer require');S('assert','assert ','assert','assert');S('global','global ','global','global');S('raise','raise ','raise throw','throw');S('del','del ','del unset','unset');S('pass','pass','pass','{}');S('yield','yield ','yield','yield');
     S("if __name__ …","if __name__ == '__main__':",'if main')}
   if(!pre&&first){for(const[l,t,,g]of SN)add(l,t,g,{snip:true});for(const x of ns)if(x.t?.k==='ufn')add(x.n+'()',next==='('?x.n:x.n+'(|)','function');return{items:items.slice(0,24),note:'',tip}}
   if(!pre){
@@ -688,7 +707,8 @@ $('copy').onclick=async()=>{let t=ta.value.trimEnd();if(lastErr&&lastErr.code===
   catch(e){const s=[ta.selectionStart,ta.selectionEnd];ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}if(ok)ta.setSelectionRange(...s);toast(ok?'Copy ആയി. ചാറ്റിൽ paste ചെയ്യൂ':'കോഡ് select ആയി. അമർത്തിപ്പിടിച്ച് Copy എടുക്കൂ')}};
 
 /* ---------- errors in simple Malayalam ---------- */
-const hint=(m,L,up)=>{const b=bare(L),g=(r,s=m)=>r.exec(s);let x;
+const hint=(m,L,up)=>{if(/^PipError/.test(m))return!real()?IN?'pip install ഇവിടെ പറ്റില്ല. GitHub-ലെ editor-ൽ യഥാർത്ഥ Python എടുത്താൽ പറ്റും.':'pip install യഥാർത്ഥ Python-ൽ മാത്രമേ പറ്റൂ.':/pure Python/.test(m)?'ഈ library browser-ൽ ഓടുന്ന രൂപത്തിൽ കിട്ടില്ല. കമ്പ്യൂട്ടറിൽ install ചെയ്യുന്ന Python-ൽ മാത്രം ഓടും.':'ഇത് install ആയില്ല. പേരിന്റെ spelling-ഉം ഇന്റർനെറ്റും നോക്കൂ.';
+  const b=bare(L),g=(r,s=m)=>r.exec(s);let x;
   if(/\$[A-Za-z_]/.test(b))return'Variable-ന്റെ മുമ്പിൽ $ വേണ്ട. അത് PHP-യിൽ മാത്രം.';
   if(/^\s*echo\b/.test(b))return'echo PHP-യുടേതാണ്. Python-ൽ print(...) എഴുതണം.';
   if(/^\s*print\s+[^(\s=]/.test(b)&&/Syntax/.test(m))return'print-ന് bracket വേണം: print(...).';
@@ -721,7 +741,7 @@ const hint=(m,L,up)=>{const b=bare(L),g=(r,s=m)=>r.exec(s);let x;
   if(/missing \d+|takes \d+|positional argument/.test(m))return'Function-ന് കൊടുത്ത വിലകളുടെ എണ്ണം ശരിയല്ല. def വരിയിൽ എത്ര എണ്ണം ഉണ്ടെന്ന് നോക്കൂ.';
   if(/UnboundLocal/.test(m))return'Function-ന്റെ ഉള്ളിൽ ഈ variable-ന് ആദ്യം ഒരു വില കൊടുക്കണം.';
   if(/call stack|Recursion/.test(m))return'Function സ്വയം വിളിച്ചുകൊണ്ടേയിരിക്കുന്നു. നിർത്താൻ ഒരു if വേണം.';
-  if(/No module|ModuleNotFound|ImportError/.test(m))return!BIG.test(m)?'ഈ module കിട്ടിയില്ല. പേരിന്റെ spelling നോക്കൂ.':IN?'numpy, pandas പോലുള്ളവ ഇവിടെ ഓടില്ല. GitHub-ലെ editor-ൽ യഥാർത്ഥ Python എടുത്താൽ ഓടും.':real()?'ഇത് കിട്ടിയില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും Run അമർത്തൂ. എന്നിട്ടും വന്നില്ലെങ്കിൽ ഇത് ഇവിടെ ലഭ്യമല്ല.':'ഇത് ചെറിയ Python-ൽ ഇല്ല. യഥാർത്ഥ Python-ൽ ഓടും.';
+  if(/No module|ModuleNotFound|ImportError/.test(m))return real()?'ഇത് ഇപ്പോൾ ഇവിടെ ഇല്ല. പേര് ശരിയാണെങ്കിൽ താഴത്തെ pip install ബട്ടൺ തൊടൂ.':!BIG.test(m)?'ഈ module കിട്ടിയില്ല. പേരിന്റെ spelling നോക്കൂ.':IN?'numpy, pandas പോലുള്ളവ ഇവിടെ ഓടില്ല. GitHub-ലെ editor-ൽ യഥാർത്ഥ Python എടുത്താൽ ഓടും.':'ഇത് ചെറിയ Python-ൽ ഇല്ല. യഥാർത്ഥ Python-ൽ ഓടും.';
   if(/Syntax/.test(m))return'ഈ വരിയിലോ തൊട്ടുമുകളിലോ എന്തോ വിട്ടുപോയി. Bracket, quotes, comma, : എന്നിവ നോക്കൂ.';
   return'ഈ വരി ഒന്നുകൂടി നോക്കൂ. മനസ്സിലായില്ലെങ്കിൽ Copy എടുത്ത് ചാറ്റിൽ ചോദിക്കൂ.'};
 
@@ -738,13 +758,17 @@ const busy=b=>{$('run').textContent=b?'Stop':'Run';$('run').classList.toggle('st
 /* idle: the program itself has ended, so the real Python can stay loaded */
 const end=(m,idle)=>{clearTimeout(timer);if(!(idle&&real())){w?.terminate();w=null}busy(false);if(m)say(m);if(job)job.on=false;if(!w)spawn()};
 const limit=()=>{const n=real()?30:10;clearTimeout(timer);timer=setTimeout(()=>end(n+' സെക്കൻഡ് കഴിഞ്ഞിട്ടും തീർന്നില്ല, അതുകൊണ്ട് നിർത്തി. while loop ഒരിക്കലും തീരാത്തതാണോ എന്ന് നോക്കൂ.'),n*1000)};
-const start=()=>{say('');job.sent=true;if(!real())limit();
-  const lib=/^\s*(import|from)\s/m.test(job.code)?cdn('brython_stdlib.js'):null;w.postMessage({t:'run',code:job.code,inp:job.inp,lib})};
+/* "pip install x" lines are taken out of the program and done first */
+const PIP=/^(?:[!%]\s*)?(?:python3? -m )?pip3?\s+install\s+([^#]+)/;
+const pips=c=>{const l=c.split('\n'),pip=[];l.forEach((x,i)=>{const m=PIP.exec(x);if(m){pip.push({line:i+1,names:m[1].split(/[\s,]+/).filter(z=>z&&z[0]!=='-')});l[i]=''}});return{pip,code:l.join('\n')}};
+const start=()=>{say('');job.sent=true;const q=pips(job.code);if(q.pip.length&&!real()){on({t:'err',s:`", line ${q.pip[0].line}\nPipError: pip install`});return}if(!real())limit();
+  const lib=/^\s*(import|from)\s/m.test(job.code)?cdn('brython_stdlib.js'):null;w.postMessage({t:'run',code:q.code,pip:q.pip,inp:job.inp,lib})};
 const go=()=>{clearOut();job.on=true;job.sent=false;busy(true);if(!w)spawn();if(ready)start();else say('Python തയ്യാറാകുന്നു…')};
 const run=()=>{if(job?.on){end('നിർത്തി.');return}ta.blur();eline=0;draw();$('txt').classList.toggle('wide',real());job={code:ta.value,inp:[]};go()};
 const on=({t,s})=>{
   if(t==='load'){const mb=(s/1048576).toFixed(1);if(!ready){if(job?.on||fresh)say(`യഥാർത്ഥ Python എടുക്കുന്നു… ${mb} / ${CORE} MB`)}else if(job?.on)say(`ലൈബ്രറി എടുക്കുന്നു… ${mb} MB`);return}
   if(t==='ready'){ready=true;if(s)$('engn').textContent='യഥാർത്ഥം '+s.split('.').slice(0,2).join('.');if(job?.on)start();else if(s&&fresh)say('യഥാർത്ഥ Python '+s+' തയ്യാർ. Run അമർത്തൂ.');fresh=false;return}
+  if(t==='pip'){if(job?.on)say('pip: '+s+' എടുക്കുന്നു…');return}
   if(t==='go'){say('');if(job?.on)limit();return}
   if(t==='fail'){console.warn('python',s);w?.terminate();w=null;clearTimeout(timer);if(job?.on||real()){if(job)job.on=false;busy(false);say('Python ലോഡ് ആയില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും Run അമർത്തൂ.')}return}
   if(!job?.on)return;const o=$('out');
@@ -752,15 +776,21 @@ const on=({t,s})=>{
   else if(t==='need'){end('',true);$('ask').hidden=false;$('ans').value='';$('ans').focus()}
   else if(t==='much')end('Output വളരെ കൂടുതലാണ്, അതുകൊണ്ട് നിർത്തി. Loop തീരുന്നുണ്ടോ എന്ന് നോക്കൂ.');
   else if(t==='done')end($('txt').textContent?'':'പ്രോഗ്രാം ഓടി, പക്ഷേ ഒന്നും കാണിച്ചില്ല. print(...) ഇട്ടോ എന്ന് നോക്കൂ.',true);
-  else if(t==='err'){end('',true);const src=job.code.split('\n'),own=real()&&/^(\d+)\|([^]*)/.exec(s),raw=own?own[2]:s.trim().split('\n').pop();
+  else if(t==='err'){say('');end('',true);const src=job.code.split('\n'),own=real()&&/^(\d+)\|([^]*)/.exec(s),raw=own?own[2]:s.trim().split('\n').pop();
     let n=+(own?own[1]:[...s.matchAll(/", line (\d+)/g)].pop()?.[1]||1);n=Math.min(n,src.length);while(n>1&&!src[n-1].trim())n--;
     const im=/^\s*(?:import|from)\s+([\w.]+)/.exec(src[n-1]),name=/^JavascriptError/.test(raw)?/call stack/.test(raw)?'RecursionError: maximum recursion depth exceeded':im?`ModuleNotFoundError: No module named '${im[1]}'`:raw:raw;
-    lastErr={code:job.code,line:n,name};$('ename').textContent=name;$('ehint').textContent=hint(name,src[n-1],src[n-2]||'');$('go').textContent=`വരി ${n} കാണിക്കൂ`;$('sw').hidden=IN||real()||!/ModuleNotFound/.test(name)||!BIG.test(name);$('err').hidden=false;
+    lastErr={code:job.code,line:n,name};$('ename').textContent=name;$('ehint').textContent=hint(name,src[n-1],src[n-2]||'');$('go').textContent=`വരി ${n} കാണിക്കൂ`;offer(name);$('err').hidden=false;
     if(ta.value===job.code){eline=n;draw();ta.scrollTop=Math.max(0,(n-3)*LH);sync()}$('err').scrollIntoView({block:'nearest'})}};
+/* what the second button under an error does */
+const PKG={cv2:'opencv-python',sklearn:'scikit-learn',PIL:'pillow',bs4:'beautifulsoup4',yaml:'pyyaml',dotenv:'python-dotenv'};let want='';
+const offer=name=>{const m=/^ModuleNotFoundError: No module named '(\w+)/.exec(name)?.[1];want='';let show=false;
+  if(!IN&&!real())show=/^PipError/.test(name)||!!m&&BIG.test(name);
+  else if(real()&&m){want=PKG[m]||m;show=!pips(ta.value).pip.some(x=>x.names.some(n=>n.toLowerCase().startsWith(want.toLowerCase())))}
+  $('sw').hidden=!show;$('sw').textContent=want?'pip install '+want:'യഥാർത്ഥ Python-ൽ ഓടിക്കൂ'};
 /* ---------- which Python ---------- */
 const setEng=(e,quiet)=>{st.eng=IN?'br':e;$('eng').value=st.eng;$('engn').textContent=real()?'യഥാർത്ഥം':'വേഗമുള്ളത്';save();fresh=real();if(quiet)return;clearTimeout(timer);w?.terminate();w=null;if(job)job.on=false;busy(false);clearOut();if(!real())say('ചെറിയ Python തയ്യാർ.');spawn()};
 $('eng').onchange=e=>setEng(e.target.value);
-$('sw').onclick=()=>{setEng('py');run()};
+$('sw').onclick=()=>{if(want){const p=ta.selectionStart,t='pip install '+want+'\n';ta.setRangeText(t,0,0,'preserve');ta.setSelectionRange(p+t.length,p+t.length);done(true)}else setEng('py');run()};
 $('run').onclick=run;
 $('ask').onsubmit=e=>{e.preventDefault();job.inp.push($('ans').value);$('ans').blur();go()};
 $('go').onclick=()=>{const n=lastErr?.line||1,L=ta.value.split('\n').slice(0,n),p=L.join('\n').length;ta.focus();ta.setSelectionRange(p,p);ta.scrollTop=Math.max(0,(n-3)*LH);sync()};

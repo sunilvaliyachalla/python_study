@@ -32,6 +32,9 @@ PHP-യുമായി താരതമ്യം ചെയ്ത് Python പഠ
 | എന്താണ് | [Brython](https://brython.info) 3.15.1 | [Pyodide](https://pyodide.org) 314.0.8 (CPython 3.14, WebAssembly) |
 | ആദ്യം എടുക്കുന്നത് | ഏകദേശം 1 MB | ഏകദേശം 6 MB, numpy-യും pandas-ഉം വേറെ |
 | numpy, pandas | ഇല്ല | ഉണ്ട് |
+| pip install | ഇല്ല | ഉണ്ട് |
+
+യഥാർത്ഥ Python-ൽ കോഡിന്റെ മുകളിൽ `pip install cowsay` എന്ന് എഴുതിയാൽ മതി. PyTorch, TensorFlow പോലുള്ളവ browser-ൽ ഓടില്ല.
 
 - ചിഹ്നങ്ങൾക്ക് പ്രത്യേകം ബട്ടണുകൾ
 - Auto complete, auto indent (രണ്ടും ഓൺ/ഓഫ് ചെയ്യാം)
