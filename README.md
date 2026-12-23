@@ -24,9 +24,13 @@ PHP-യുമായി താരതമ്യം ചെയ്ത് Python പഠ
 
 - ചിഹ്നങ്ങൾക്ക് പ്രത്യേകം ബട്ടണുകൾ
 - Auto complete, auto indent (രണ്ടും ഓൺ/ഓഫ് ചെയ്യാം)
+- Variable list ആണോ dictionary ആണോ എന്ന് മനസ്സിലാക്കി അതിന് പറ്റിയ വാക്കുകൾ മാത്രം കാണിക്കും
+- PHP വാക്ക് അടിച്ചാൽ (`echo`, `strlen`, `explode`) അതേ പണിക്കുള്ള Python രീതി കാണിക്കും
 - Run അമർത്തിയാൽ ഫലം; തെറ്റുണ്ടെങ്കിൽ മലയാളത്തിൽ വിശദീകരണം
 
 Python ഓടിക്കുന്നത് [Brython](https://brython.info) ഉപയോഗിച്ചാണ്.
+
+വാക്കുകളുടെ സൂചിക `index.html`-ന്റെ ഉള്ളിൽ തന്നെയുണ്ട്. അത് പുതുക്കാൻ: `python editor/tools/build_index.py editor/index.html`
 
 ## Run ചെയ്യാൻ
 
