@@ -2,6 +2,7 @@
 
 യഥാർത്ഥ Python-ൽ നിന്ന് function-കളുടെ പേരും വിവരവും എടുക്കും,
 Brython-ൽ ഉള്ളവ മാത്രം വെച്ച് index.html-ന്റെ ഉള്ളിൽ എഴുതും.
+numpy, pandas എന്നിവ install ചെയ്തിരിക്കണം (pip install numpy pandas).
 
     python build_index.py ../index.html
 """
@@ -67,6 +68,19 @@ ret('file.', 's', 'read readline'); ret('file.', 'L', 'readlines'); ret('html.',
 ret('', 's', 'input str chr repr ascii bin hex oct format'); ret('', 'i', 'int len ord hash id'); ret('', 'f', 'float'); ret('', 'b', 'bool isinstance issubclass callable any all hasattr')
 ret('', 'A0', 'abs reversed'); ret('', 'E0', 'max min sum next'); ret('', 'L0', 'sorted list'); ret('', '@file', 'open'); ret('', 'n', 'print')
 
+# numpy and pandas: only in the real Python (Pyodide)
+ret('numpy.', '@ndarray', 'array arange zeros ones full eye linspace concatenate vstack hstack stack sort argsort unique where dot matmul transpose sqrt exp log sin cos abs round floor ceil cumsum power clip reshape isnan ndarray')
+ret('numpy.', 'f', 'sum mean median std var min max percentile pi inf nan'); ret('numpy.', 'i', 'argmin argmax count_nonzero')
+RET['numpy.random'] = '#numpy.random'; RET['numpy.linalg'] = '#numpy.linalg'
+ret('numpy.random.', '@ndarray', 'rand randn randint choice normal uniform permutation'); ret('numpy.linalg.', '@ndarray', 'inv solve'); ret('numpy.linalg.', 'f', 'det norm')
+ret('ndarray.', 'S', 'T reshape flatten ravel astype copy transpose dot cumsum round clip argsort'); ret('ndarray.', 'f', 'sum mean std var min max'); ret('ndarray.', 'i', 'argmin argmax ndim size'); ret('ndarray.', 'l', 'tolist'); ret('ndarray.', 'n', 'sort fill')
+ret('pandas.', '@DataFrame', 'DataFrame read_csv read_json concat merge pivot_table get_dummies'); ret('pandas.', '@Series', 'Series to_datetime to_numeric')
+ret('DataFrame.', 'S', 'head tail sort_values fillna dropna drop drop_duplicates rename merge join reset_index set_index astype query sample nlargest nsmallest copy assign T describe isna pivot_table agg apply'); ret('DataFrame.', '@Series', 'sum mean min max count nunique')
+ret('DataFrame.', 's', 'to_string to_csv to_json'); ret('DataFrame.', '@GroupBy', 'groupby'); ret('DataFrame.', '#S', 'loc iloc'); ret('DataFrame.', 'n', 'info')
+ret('Series.', 'S', 'head tail sort_values fillna dropna apply map astype isna round cumsum replace copy isin between describe'); ret('Series.', '@Series', 'value_counts'); ret('Series.', 'f', 'sum mean median min max std'); ret('Series.', 'i', 'count nunique')
+ret('Series.', 'l', 'tolist'); ret('Series.', '@ndarray', 'unique values'); ret('Series.', '@SeriesStr', 'str'); ret('SeriesStr.', '@Series', 'upper lower title strip replace contains startswith endswith split len')
+ret('GroupBy.', '@DataFrame', 'sum mean min max count size agg first last apply')
+
 # ---- meaning in simple Malayalam, and the PHP name for the same job ----
 DOC = {
     'print': ('സ്ക്രീനിൽ കാണിക്കും', 'echo'), 'input': ('ആളോട് ചോദിച്ച് ഉത്തരം വാങ്ങും. കിട്ടുന്നത് എപ്പോഴും വാക്ക് (str)', 'readline'), 'len': ('എത്ര എണ്ണം ഉണ്ടെന്ന് പറയും', 'count, strlen'),
@@ -92,6 +106,13 @@ DOC = {
     'random.randint': ('രണ്ട് നമ്പറിന് ഇടയിൽ ഒരെണ്ണം (രണ്ടും ഉൾപ്പെടും)', 'rand'), 'random.choice': ('ഒരെണ്ണം നറുക്കെടുക്കും', 'array_rand'), 'random.shuffle': ('കലക്കിമറിക്കും', 'shuffle'), 'random.random': ('0-നും 1-നും ഇടയിൽ ഒരു സംഖ്യ', 'lcg_value'), 'random.sample': ('ആവർത്തിക്കാതെ കുറച്ചെണ്ണം എടുക്കും', 'array_rand'),
     'json.dumps': ('Python വിവരം JSON വാക്കാക്കും', 'json_encode'), 'json.loads': ('JSON വാക്ക് Python വിവരമാക്കും', 'json_decode'), 'datetime.now': ('ഇപ്പോഴത്തെ സമയം', 'date'), 'datetime.strftime': ('ഇഷ്ടമുള്ള രൂപത്തിൽ തീയതി', 'date'), 'date.today': ('ഇന്നത്തെ തീയതി', 'date'), 'date.strftime': ('ഇഷ്ടമുള്ള രൂപത്തിൽ തീയതി', 'date'),
     're.findall': ('ഒക്കുന്നതെല്ലാം list ആയി തരും', 'preg_match_all'), 're.search': ('എവിടെയെങ്കിലും ഉണ്ടോ എന്ന് നോക്കും', 'preg_match'), 're.match': ('തുടക്കത്തിൽ ഉണ്ടോ എന്ന് നോക്കും', 'preg_match'), 're.sub': ('ഒക്കുന്നത് മാറ്റി എഴുതും', 'preg_replace'), 're.split': ('ഒക്കുന്ന സ്ഥലത്ത് മുറിക്കും', 'preg_split'),
+    'numpy.array': ('List-നെ array ആക്കും. മൊത്തം കണക്ക് ഒറ്റയടിക്ക് ചെയ്യാം', ''), 'numpy.arange': ('ക്രമമായ സംഖ്യകളുടെ array', 'range'), 'numpy.zeros': ('എല്ലാം 0 ഉള്ള array', 'array_fill'), 'numpy.ones': ('എല്ലാം 1 ഉള്ള array', 'array_fill'),
+    'numpy.linspace': ('രണ്ട് സംഖ്യക്കിടയിൽ തുല്യ അകലത്തിൽ', ''), 'numpy.where': ('ശരിയാണെങ്കിൽ ഒന്ന്, അല്ലെങ്കിൽ മറ്റൊന്ന്', '? :'), 'numpy.sum': ('എല്ലാം കൂട്ടും', 'array_sum'), 'numpy.mean': ('ശരാശരി', ''), 'numpy.max': ('ഏറ്റവും വലുത്', 'max'), 'numpy.min': ('ഏറ്റവും ചെറുത്', 'min'), 'numpy.sort': ('ക്രമത്തിലാക്കും', 'sort'), 'numpy.unique': ('ആവർത്തനം ഇല്ലാതെ', 'array_unique'),
+    'ndarray.shape': ('എത്ര വരി, എത്ര നിര', ''), 'ndarray.reshape': ('വരിയും നിരയും മാറ്റി അടുക്കും', 'array_chunk'), 'ndarray.sum': ('എല്ലാം കൂട്ടും', 'array_sum'), 'ndarray.mean': ('ശരാശരി', ''), 'ndarray.max': ('ഏറ്റവും വലുത്', 'max'), 'ndarray.min': ('ഏറ്റവും ചെറുത്', 'min'), 'ndarray.argmax': ('ഏറ്റവും വലുത് എത്രാമത്തേതാണ്', ''), 'ndarray.tolist': ('സാധാരണ list ആക്കും', ''),
+    'pandas.DataFrame': ('Excel പോലുള്ള പട്ടിക ഉണ്ടാക്കും', ''), 'pandas.read_csv': ('CSV ഫയൽ പട്ടികയാക്കും', 'fgetcsv'), 'pandas.concat': ('പട്ടികകൾ ഒന്നിന് താഴെ ഒന്നായി ചേർക്കും', 'array_merge'), 'pandas.merge': ('രണ്ട് പട്ടിക ഒരു നിര നോക്കി ചേർക്കും', 'SQL JOIN'),
+    'DataFrame.head': ('ആദ്യത്തെ കുറച്ച് വരികൾ', 'array_slice'), 'DataFrame.tail': ('അവസാനത്തെ കുറച്ച് വരികൾ', 'array_slice'), 'DataFrame.info': ('പട്ടികയുടെ ചുരുക്കം', ''), 'DataFrame.describe': ('ശരാശരി, ചെറുത്, വലുത് എല്ലാം ഒരുമിച്ച്', ''), 'DataFrame.shape': ('എത്ര വരി, എത്ര നിര', ''), 'DataFrame.columns': ('നിരകളുടെ പേരുകൾ', 'array_keys'),
+    'DataFrame.sort_values': ('ഒരു നിര നോക്കി ക്രമത്തിലാക്കും', 'SQL ORDER BY'), 'DataFrame.groupby': ('ഒരുപോലുള്ളവ കൂട്ടമാക്കും', 'SQL GROUP BY'), 'DataFrame.fillna': ('ഒഴിഞ്ഞ സ്ഥലം നിറയ്ക്കും', '??'), 'DataFrame.dropna': ('ഒഴിവുള്ള വരികൾ കളയും', 'array_filter'), 'DataFrame.drop': ('വരിയോ നിരയോ കളയും', 'unset'), 'DataFrame.loc': ('പേര് പറഞ്ഞ് എടുക്കും', ''), 'DataFrame.iloc': ('നമ്പർ പറഞ്ഞ് എടുക്കും', ''),
+    'Series.sum': ('എല്ലാം കൂട്ടും', 'array_sum'), 'Series.mean': ('ശരാശരി', ''), 'Series.max': ('ഏറ്റവും വലുത്', 'max'), 'Series.min': ('ഏറ്റവും ചെറുത്', 'min'), 'Series.value_counts': ('ഓരോന്നും എത്ര തവണ', 'array_count_values'), 'Series.unique': ('ആവർത്തനം ഇല്ലാതെ', 'array_unique'), 'Series.apply': ('ഓരോന്നിലും function ഓടിക്കും', 'array_map'), 'Series.tolist': ('സാധാരണ list ആക്കും', ''),
     'time.time': ('ഇപ്പോഴത്തെ സമയം സെക്കൻഡിൽ', 'microtime'), 'Counter.most_common': ('കൂടുതൽ തവണ വന്നവ ആദ്യം', 'arsort'), 'collections.Counter': ('ഓരോന്നും എത്ര തവണ എന്ന് എണ്ണും', 'array_count_values'), 'copy.deepcopy': ('മുഴുവൻ പുതിയ പകർപ്പ്', ''), 'statistics.mean': ('ശരാശരി', ''),
 }
 # ---- typing the PHP word offers the Python way (| is where the caret goes) ----
@@ -157,6 +178,35 @@ for m in MODS:
     names = KEEP_SYS.get(m) or SKIP.get(m) or getattr(mod, '__all__', None) or [n for n in dir(mod) if not n.startswith('_') and not inspect.ismodule(getattr(mod, n))]
     mods[m] = [entry(m + '.', n, getattr(mod, n)) for n in names if n in BRY['mods'][m] and hasattr(mod, n) and not n.startswith('_')]
 
+# numpy and pandas: a chosen list of the names used most
+import numpy, pandas
+NP = '''array arange zeros ones linspace where sum mean max min sort unique median std var argmin argmax full eye concatenate vstack hstack stack argsort dot matmul transpose reshape
+sqrt exp log sin cos abs round floor ceil cumsum power clip any all count_nonzero percentile isnan pi inf nan random linalg ndarray int64 float64'''
+ND = 'shape reshape sum mean max min argmax tolist ndim size dtype T flatten ravel std var argmin sort argsort astype copy transpose dot cumsum round any all fill clip'
+PD = 'DataFrame Series read_csv concat merge read_json to_datetime to_numeric date_range isna notna cut get_dummies pivot_table Timestamp'
+DF = '''head tail info describe shape columns sort_values groupby fillna dropna drop loc iloc index dtypes sum mean min max count nunique value_counts isna drop_duplicates rename merge join
+reset_index set_index apply astype to_csv to_dict to_string to_json query sample iterrows itertuples nlargest nsmallest pivot_table T values copy assign agg'''
+SE = '''sum mean max min value_counts unique apply tolist head tail median std count nunique sort_values isna fillna dropna map astype str dt index values round describe between isin idxmax idxmin
+cumsum replace copy shape'''
+frame = pandas.DataFrame({'a': [1]}); series = pandas.Series(['a'])
+
+
+def chosen(label, obj, names):
+    out = []
+    for n in names.split():
+        attr = None if n == 'dt' else getattr(obj, n)
+        e = entry(label + '.', n, attr)
+        out.append(re.sub(r'\(.*\)', '', e) if n in ('loc', 'iloc', 'str', 'random', 'linalg') else e)
+    return out
+
+
+extra = ['numpy', 'numpy.random', 'numpy.linalg', 'pandas']
+mods['numpy'] = chosen('numpy', numpy, NP); mods['pandas'] = chosen('pandas', pandas, PD)
+mods['numpy.random'] = chosen('numpy.random', numpy.random, 'randint rand randn choice normal uniform shuffle permutation seed default_rng')
+mods['numpy.linalg'] = chosen('numpy.linalg', numpy.linalg, 'inv det solve norm eig')
+types['ndarray'] = chosen('ndarray', numpy.array([1]), ND); types['DataFrame'] = chosen('DataFrame', frame, DF); types['Series'] = chosen('Series', series, SE)
+types['GroupBy'] = chosen('GroupBy', frame.groupby('a'), 'sum mean min max count size agg first last apply'); types['SeriesStr'] = chosen('SeriesStr', series.str, 'upper lower title strip replace contains startswith endswith split len')
+
 import builtins
 fns, excs = [], []
 for n in dir(builtins):
@@ -165,7 +215,7 @@ for n in dir(builtins):
     o = getattr(builtins, n)
     (excs.append(n) if isinstance(o, type) and issubclass(o, BaseException) else fns.append(entry('', n, o)))
 
-index = {'b': fns, 'x': [e for e in excs if not e.endswith('Warning')], 't': types, 'm': mods, 'd': DOC, 'php': PHP}
+index = {'b': fns, 'x': [e for e in excs if not e.endswith('Warning')], 't': types, 'm': mods, 'd': DOC, 'php': PHP, 'extra': extra}
 text = json.dumps(index, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
 page = pathlib.Path(sys.argv[1])
 html = page.read_text(encoding='utf8')

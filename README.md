@@ -20,7 +20,18 @@ PHP-യുമായി താരതമ്യം ചെയ്ത് Python പഠ
 
 ## ഫോണിനുള്ള Python editor
 
-[editor/index.html](editor/index.html) ഒരു ചെറിയ Python editor ആണ്. ഈ ഫയൽ browser-ൽ തുറന്നാൽ മതി. ഇന്റർനെറ്റ് വേണം.
+[editor/index.html](editor/index.html) ഒരു ചെറിയ Python editor ആണ്. ഇന്റർനെറ്റ് വേണം.
+
+**ഫോണിൽ തുറക്കാൻ:** Settings → Pages → Branch: `main` → Save. കുറച്ച് മിനിറ്റ് കഴിഞ്ഞാൽ ഇവിടെ കിട്ടും:
+<https://sunilvaliyachalla.github.io/python_study/editor/>
+
+ഏത് Python വേണമെന്ന് മുകളിൽ ഇടത് വശത്ത് തിരഞ്ഞെടുക്കാം:
+
+| | വേഗമുള്ളത് | യഥാർത്ഥം |
+|---|---|---|
+| എന്താണ് | [Brython](https://brython.info) 3.15.1 | [Pyodide](https://pyodide.org) 314.0.8 (CPython 3.14, WebAssembly) |
+| ആദ്യം എടുക്കുന്നത് | ഏകദേശം 1 MB | ഏകദേശം 6 MB, numpy-യും pandas-ഉം വേറെ |
+| numpy, pandas | ഇല്ല | ഉണ്ട് |
 
 - ചിഹ്നങ്ങൾക്ക് പ്രത്യേകം ബട്ടണുകൾ
 - Auto complete, auto indent (രണ്ടും ഓൺ/ഓഫ് ചെയ്യാം)
@@ -28,9 +39,7 @@ PHP-യുമായി താരതമ്യം ചെയ്ത് Python പഠ
 - PHP വാക്ക് അടിച്ചാൽ (`echo`, `strlen`, `explode`) അതേ പണിക്കുള്ള Python രീതി കാണിക്കും
 - Run അമർത്തിയാൽ ഫലം; തെറ്റുണ്ടെങ്കിൽ മലയാളത്തിൽ വിശദീകരണം
 
-Python ഓടിക്കുന്നത് [Brython](https://brython.info) ഉപയോഗിച്ചാണ്.
-
-വാക്കുകളുടെ സൂചിക `index.html`-ന്റെ ഉള്ളിൽ തന്നെയുണ്ട്. അത് പുതുക്കാൻ: `python editor/tools/build_index.py editor/index.html`
+വാക്കുകളുടെ സൂചിക `index.html`-ന്റെ ഉള്ളിൽ തന്നെയുണ്ട്. അത് പുതുക്കാൻ: `python editor/tools/build_index.py editor/index.html` (numpy, pandas വേണം)
 
 ## Run ചെയ്യാൻ
 
