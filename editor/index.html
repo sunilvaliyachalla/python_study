@@ -75,13 +75,14 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 #sug .on,#sug button:active{background:rgb(255 255 255/.2)}
 #sug.row{display:flex;min-width:0;max-width:calc(100% - 8px);width:auto;right:4px}
 #sug.row button{flex:none;width:auto;gap:7px}#sug.row button+button{border-top:0;border-left:1px solid rgb(255 255 255/.2)}
+#cl{position:absolute;left:0;right:0;top:0;height:26px;background:light-dark(rgb(43 95 138/.1),rgb(255 255 255/.07))}
 #ms{position:absolute;visibility:hidden;white-space:pre;left:0;top:0}
 #tip{position:absolute;left:6px;right:6px;z-index:2;width:fit-content;max-width:calc(100% - 12px);pointer-events:none;background:light-dark(#17324a,#e8eef4);color:light-dark(#fff,#15202b);border-radius:8px;padding:4px 10px 5px;font:500 14px/1.4 var(--ui)}
 #tip code{display:block;font:400 13px/1.5 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tip b{color:light-dark(#ffd43b,#8a3d00)}#tip p{margin:0}#tip i{font-style:normal;opacity:.75;margin-left:6px;white-space:nowrap}
 </style>
 <main id="ed">
   <div id="gut" aria-hidden="true"><div id="nums">1</div></div>
-  <div id="wrap"><pre id="hl" aria-hidden="true"></pre>
+  <div id="wrap"><div id="cl"></div><pre id="hl" aria-hidden="true"></pre>
   <textarea id="code" aria-label="Python കോഡ്" wrap="off" spellcheck="false" autocapitalize="none" autocomplete="off" autocorrect="off" data-gramm="false"></textarea><span id="ms" aria-hidden="true"></span><div id="tip" hidden></div><div id="sug" aria-label="നിർദ്ദേശങ്ങൾ" hidden></div></div>
 </main>
 
@@ -117,6 +118,9 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 #toast.on{opacity:1}
 @media(max-width:374px){#opts button{font-size:13px;gap:5px;padding:0 5px}#bar button{padding:0 9px}#les{flex-basis:66px;padding:0 4px}}
 @media(max-height:470px) and (max-width:899px){body{grid-template-rows:auto auto minmax(0,1fr)}#opts,#out{display:none}}
+/* in a browser the keys sit right above the phone keyboard; inside Claude they stay on top, where the keyboard cannot cover them */
+@media(max-width:899px){body.low{grid-template-rows:auto minmax(104px,1fr) auto auto fit-content(36%)}.low #ed{order:1}.low #keys{order:2;padding-top:6px;padding-bottom:3px}.low #opts{order:3}.low #out{order:4}}
+@media(max-height:470px) and (max-width:899px){body.low{grid-template-rows:auto minmax(0,1fr) auto}.low #keys{padding-bottom:7px}}
 @media(max-height:330px) and (max-width:899px){#keys button:nth-child(n+21){display:none}}
 @media(min-width:900px){body{grid-template:auto auto minmax(0,1fr) auto/minmax(0,3fr) minmax(0,2fr)}body>*{grid-column:1}#out{grid-column:2;grid-row:1/-1}#keys{max-width:720px;width:100%}#opts button,#opts select{flex:none;padding:0 14px}}
 </style>
@@ -546,7 +550,9 @@ const paint=s=>{let o='',p=0,m;RX.lastIndex=0;
     else if(m[5])o+=kwS.has(t)?`<span class="k">${t}</span>`:fnS.has(t)?`<span class="f">${t}</span>`:t;else o+=`<span class="x">$</span>`}
   return o+esc(s.slice(p))+'\n'};
 let eline=0,lines=0;
-const sync=()=>{hl.style.transform=`translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`;$('nums').style.transform=`translateY(${-ta.scrollTop}px)`;$('wrap').style.backgroundPositionY=-ta.scrollTop+'px'};
+/* a soft band on the line being edited */
+const here=()=>{$('cl').style.transform=`translateY(${(ta.value.slice(0,ta.selectionStart).split('\n').length-1)*LH-ta.scrollTop}px)`};
+const sync=()=>{hl.style.transform=`translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`;$('nums').style.transform=`translateY(${-ta.scrollTop}px)`;$('wrap').style.backgroundPositionY=-ta.scrollTop+'px';here()};
 const draw=()=>{hl.innerHTML=(eline?`<span class="el" style="top:${(eline-1)*LH}px"></span>`:'')+paint(ta.value);
   const n=ta.value.split('\n').length;if(n!==lines){lines=n;$('nums').textContent=Array.from({length:n},(_,i)=>i+1).join('\n')}sync()};
 
@@ -608,7 +614,7 @@ ta.addEventListener('input',()=>{
   done(true,/\w/.test(add));
 });
 ta.addEventListener('scroll',()=>{sync();place()},{passive:true});
-document.addEventListener('selectionchange',()=>{if(document.activeElement===ta&&(ta.selectionStart!==seen.p||ta.value!==seen.v))shut()});
+document.addEventListener('selectionchange',()=>{if(document.activeElement!==ta)return;here();if(ta.selectionStart!==seen.p||ta.value!==seen.v)shut()});
 new ResizeObserver(()=>{if(document.activeElement===ta){reveal();place()}}).observe($('wrap'));
 let escd=false;
 ta.addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,k=e.key,open=!$('sug').hidden,tall=open&&!$('sug').className;
@@ -766,7 +772,7 @@ if(!IN&&window.visualViewport)visualViewport.addEventListener('resize',()=>{cons
 const hot=window.claude?.hot;
 const boot=d=>{try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
   if(d&&typeof d.code==='string')Object.assign(st,d);
-  ta.value=st.code;ta.setSelectionRange(st.code.length,st.code.length);sw('ac');sw('ai');$('engl').hidden=IN;document.querySelector('#bar h1').hidden=!IN;setEng(st.eng,true);done(true);ta.scrollTop=0;sync();
+  ta.value=st.code;ta.setSelectionRange(st.code.length,st.code.length);sw('ac');sw('ai');document.body.classList.toggle('low',!IN);$('engl').hidden=IN;document.querySelector('#bar h1').hidden=!IN;setEng(st.eng,true);done(true);ta.scrollTop=0;sync();
   hot?.snapshot?.(()=>({...st}));spawn()};
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
